@@ -1,5 +1,5 @@
 {
-    "version":  "2026.12.24.3",
+    "version":  "2026.12.24.4",
     "files":  [
                   {
                       "path":  "index.html",
@@ -7,7 +7,7 @@
                   },
                   {
                       "path":  "version.js",
-                      "sha256":  "3838007086FBE1D7928A137BF4E31FB23FA5D5595EDF517F4C0979A16BB68426"
+                      "sha256":  "5551263B3F474704EB9B2C0C63CF00074E6F232CB7C7E9C41D51DFC1DF4929ED"
                   },
                   {
                       "path":  "hub.ico",
