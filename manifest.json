@@ -1,5 +1,5 @@
 {
-    "version":  "2026.12.24.4",
+    "version":  "2026.12.24.5",
     "files":  [
                   {
                       "path":  "index.html",
@@ -7,7 +7,7 @@
                   },
                   {
                       "path":  "version.js",
-                      "sha256":  "5551263B3F474704EB9B2C0C63CF00074E6F232CB7C7E9C41D51DFC1DF4929ED"
+                      "sha256":  "C81A24E7B708430AF4FDF2E4F2D3144C6673104999B07C09E9291505EADA6EF4"
                   },
                   {
                       "path":  "hub.ico",
@@ -19,7 +19,7 @@
                   },
                   {
                       "path":  "systems/ระบบตรวจสอบการลงทะเบียน.html",
-                      "sha256":  "CC06FB32B4E8C41A919CB5072A222E8D75A18F8DFB59BB4C177BE5676F63AF1A"
+                      "sha256":  "8BFA294B9CAA473431C998F05B873A6FC5CC4F620A2A3A08B696BCACF2DDEFC2"
                   },
                   {
                       "path":  "systems/ระบบตรวจสอบคาดว่าจะสำเร็จการศึกษา.html",

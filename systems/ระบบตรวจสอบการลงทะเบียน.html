@@ -132,6 +132,9 @@ h2{font-size:17px;margin:0 0 4px}
 .rfiles span{display:inline-flex;align-items:center;gap:8px;padding:4px 6px 4px 12px;border-radius:999px;background:#f3edff;color:#4c1d95}
 .rfiles button{border:0;background:transparent;color:inherit;cursor:pointer;font:inherit;padding:2px 7px;border-radius:999px}
 .rfiles button:hover{background:#ddd0fb}
+.lnote{margin:0 0 12px;padding:10px 14px;border-radius:12px;background:#f3edff;color:#4c1d95;font-size:14px}
+.lnote.warn{background:#fff4e0;color:#92400e}
+.lnote .lnk{font-weight:600}
 .rfiles .dup{flex-basis:100%;color:#b45309}
 </style>
 </head>
@@ -199,17 +202,18 @@ h2{font-size:17px;margin:0 0 4px}
     <section class="panel" id="pUnreg">
       <div class="filters">
         <div class="f" style="flex:2"><label>ค้นหา (รหัส / ชื่อ / นามสกุล / หลักสูตร)</label><input id="q" placeholder="พิมพ์เพื่อค้นหา…"></div>
+        <div class="f"><label>ลงทะเบียนล่าสุด</label><select id="fTerm"></select></div>
         <div class="f"><label>คณะ</label><select id="fFac"></select></div>
         <div class="f"><label>ระดับ</label><select id="fLevel"></select></div>
         <div class="f"><label>สถานะใน A001</label><select id="fStatus"></select></div>
         <button class="btn" id="expUnreg">ส่งออก Excel</button>
       </div>
+      <div class="lnote" id="noteUnreg"></div>
       <div class="tw"><table>
         <thead><tr><th>#</th><th>รหัสนักศึกษา</th><th>ชื่อ - นามสกุล</th><th>ระดับ</th><th>คณะ</th><th>หลักสูตร</th><th>ลงทะเบียนล่าสุด<br>(ปี/เทอม)</th><th>สถานะใน A001</th></tr></thead>
         <tbody id="tbUnreg"></tbody>
       </table></div>
       <div class="pager" id="pgUnreg"></div>
-      <p class="hint lastNote"></p>
     </section>
 
     <!-- Latest registration of every A001 student -->
@@ -222,12 +226,12 @@ h2{font-size:17px;margin:0 0 4px}
         <div class="f"><label>สถานะใน A001</label><select id="lStatus"></select></div>
         <button class="btn" id="expLast">ส่งออก Excel</button>
       </div>
+      <div class="lnote" id="noteLast"></div>
       <div class="tw"><table>
         <thead><tr><th>#</th><th>รหัสนักศึกษา</th><th>ชื่อ - นามสกุล</th><th>ระดับ</th><th>คณะ</th><th>หลักสูตร</th><th>ลงทะเบียนล่าสุด<br>(ปี/เทอม)</th><th>ประเภท</th><th>สถานะใน A001</th></tr></thead>
         <tbody id="tbLast"></tbody>
       </table></div>
       <div class="pager" id="pgLast"></div>
-      <p class="hint lastNote"></p>
     </section>
 
     <!-- Faculty stats -->
@@ -418,10 +422,7 @@ function setupTerms(){
     const cur = S.last.get(id);
     if (!cur || rank.get(t) <= rank.get(cur.t)) S.last.set(id, {t, type:String(r['สถานะการลงทะเบียน']||'ลงทะเบียน')});
   }
-  const note = terms.length > 1
-    ? `ลงทะเบียนล่าสุด = ปี/เทอมล่าสุดที่พบใน R30 ที่นำเข้า ${fmt(terms.length)} เทอม (${[...terms].reverse().join(', ')}) · "ไม่พบใน R30" = ไม่มีรายการในเทอมเหล่านี้`
-    : `ตอนนี้มี R30 เฉพาะเทอม ${terms[0]} — ลาก R30 ของเทอมก่อนหน้ามาเพิ่มที่เมนู นำเข้าไฟล์ เพื่อดูว่าลงทะเบียนล่าสุดเมื่อใด`;
-  document.querySelectorAll('.lastNote').forEach(e => e.textContent = note);
+  S.terms = terms;
   sel.value = terms[0];
   $('termPill').style.display = 'flex';
   compute();
@@ -541,13 +542,15 @@ function fillFilters(){
   const {unreg, people} = S.data;
   const uniq = (arr, f) => [...new Set(arr.map(f))].sort((a,b)=>a.localeCompare(b,'th'));
   $('fFac').innerHTML = `<option value="">ทุกคณะ</option>` + [...new Set(unreg.map(p=>p.fac))].sort(facCmp).map(v=>`<option value="${esc(v)}">${esc(facLabel(v))}</option>`).join('');
+  $('fTerm').innerHTML = termOpts(unreg);
   $('fLevel').innerHTML = opts([...new Set(unreg.map(p=>p.level))].sort(levelCmp),'ทุกระดับ');
   $('fStatus').innerHTML = opts(uniq(unreg,p=>String(p.a['สถานะ']||'-')),'ทุกสถานะ');
   $('sLevel').innerHTML = opts([...new Set(people.map(p=>p.level))].sort(levelCmp),'ทุกระดับ');
 }
 function filteredUnreg(){
-  const q = $('q').value.trim().toLowerCase(), fa=$('fFac').value, lv=$('fLevel').value, st=$('fStatus').value;
+  const q = $('q').value.trim().toLowerCase(), fa=$('fFac').value, lv=$('fLevel').value, st=$('fStatus').value, tm=$('fTerm').value;
   return S.data.unreg.filter(p => {
+    if (tm && lastTerm(p)!==tm) return false;
     if (fa && p.fac!==fa) return false;
     if (lv && p.level!==lv) return false;
     if (st && String(p.a['สถานะ'])!==st) return false;
@@ -561,6 +564,7 @@ function statusTag(s){
   return `<span class="tag ${cls}">${esc(s)}</span>`;
 }
 function renderUnreg(){
+  lastNote('noteUnreg', S.data.unreg);
   const rows = filteredUnreg();
   const pages = Math.max(1, Math.ceil(rows.length/PER)); S.pageU = Math.min(S.pageU, pages);
   const start = (S.pageU-1)*PER;
@@ -577,17 +581,27 @@ function pager(id, total, page, pages, go){
   const [b1,b2] = el.querySelectorAll('button');
   b1.onclick = () => go(page-1); b2.onclick = () => go(page+1);
 }
-['q','fFac','fLevel','fStatus'].forEach(id => $(id).addEventListener(id==='q'?'input':'change', () => { S.pageU=1; renderUnreg(); }));
+['q','fTerm','fFac','fLevel','fStatus'].forEach(id => $(id).addEventListener(id==='q'?'input':'change', () => { S.pageU=1; renderUnreg(); }));
 
 /* ---------- Latest registration (นักศึกษาทุกคนใน A001) ---------- */
 const NO_REG = 'ไม่พบใน R30';
 const lastTerm = p => S.last.get(p.id)?.t || NO_REG;
 const lastCell = p => S.last.has(p.id) ? esc(lastTerm(p)) : `<span class="hint">${NO_REG}</span>`;
+function termOpts(list){
+  const tc = countBy(list, lastTerm), ts = Object.keys(tc).filter(t=>t!==NO_REG).sort(termCmp); if (tc[NO_REG]) ts.push(NO_REG);
+  return `<option value="">ทุกเทอม</option>` + ts.map(t=>`<option value="${esc(t)}">${esc(t)} (${fmt(tc[t])} คน)</option>`).join('');
+}
+function lastNote(id, list){
+  const found = list.filter(p=>S.last.has(p.id)).length, miss = list.length-found, el = $(id);
+  const add = ` <button class="lnk" data-addr30>+ เพิ่ม R30 เทอมอื่น</button>`;
+  el.classList.toggle('warn', miss>0);
+  el.innerHTML = `พบเทอมที่ลงทะเบียนล่าสุด <b>${fmt(found)}</b> จาก ${fmt(list.length)} คน · R30 ที่ใส่ไว้ ${fmt(S.terms.length)} เทอม: <b>${esc([...S.terms].reverse().join(', '))}</b>`
+    + (miss ? `<br>อีก ${fmt(miss)} คนไม่พบใน R30 เทอมเหล่านี้ — ใส่ R30 ของเทอมอื่นเพิ่มเพื่อค้นหาต่อ${add}` : '');
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-addr30]')) { showPanel('pUpload'); $('dropR').querySelector('input').click(); } });
 function fillLast(){
   const cur = S.data.cur, keep = (id, html) => { const v = $(id).value; $(id).innerHTML = html; $(id).value = v; if ($(id).selectedIndex < 0) $(id).value = ''; };
-  const tc = countBy(cur, lastTerm);
-  const terms = Object.keys(tc).filter(t=>t!==NO_REG).sort(termCmp); if (tc[NO_REG]) terms.push(NO_REG);
-  keep('lTerm', `<option value="">ทุกเทอม</option>` + terms.map(t=>`<option value="${esc(t)}">${esc(t)} (${fmt(tc[t])} คน)</option>`).join(''));
+  keep('lTerm', termOpts(cur));
   keep('lFac', `<option value="">ทุกคณะ</option>` + [...new Set(cur.map(p=>p.fac))].sort(facCmp).map(v=>`<option value="${esc(v)}">${esc(facLabel(v))}</option>`).join(''));
   keep('lLevel', opts([...new Set(cur.map(p=>p.level))].sort(levelCmp),'ทุกระดับ'));
   keep('lStatus', opts([...new Set(cur.map(p=>String(p.a['สถานะ']||'-')))].sort((a,b)=>a.localeCompare(b,'th')),'ทุกสถานะ'));
@@ -599,7 +613,7 @@ function filteredLast(){
       && (!q || `${p.id} ${a['ชื่อ']} ${a['นามสกุล']} ${a['หลักสูตร']} ${a['ชื่อ-ปริญญา']}`.toLowerCase().includes(q)); });
 }
 function renderLast(){
-  fillLast();
+  fillLast(); lastNote('noteLast', S.data.cur);
   const rows = filteredLast(), pages = Math.max(1, Math.ceil(rows.length/PER)); S.pageL = Math.min(S.pageL, pages);
   const start = (S.pageL-1)*PER;
   $('tbLast').innerHTML = rows.length ? rows.slice(start,start+PER).map((p,i)=>{ const a=p.a, l=S.last.get(p.id); return `<tr>

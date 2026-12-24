@@ -1,1 +1,1 @@
-window.HUB_VERSION='2026.12.24.4';
+window.HUB_VERSION='2026.12.24.5';
