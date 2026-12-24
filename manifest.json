@@ -1,13 +1,13 @@
 {
-    "version":  "2026.12.24.5",
+    "version":  "2026.12.24.6",
     "files":  [
                   {
                       "path":  "index.html",
-                      "sha256":  "52A85658ADCFFF8E2D67F5D1850F0F94A7050BEEEE4410E7ED39B907DF3FEDD6"
+                      "sha256":  "0FD5F46F9E9D9DB0FE92CB0EB7A7A3F000F6FBA1E635F0C77EFFD3F7398D39E4"
                   },
                   {
                       "path":  "version.js",
-                      "sha256":  "C81A24E7B708430AF4FDF2E4F2D3144C6673104999B07C09E9291505EADA6EF4"
+                      "sha256":  "561CD1D57F71DD30BD04FD914BA76A40AF6EAF8E59297BDE834C2A9F65EB0117"
                   },
                   {
                       "path":  "hub.ico",
@@ -15,15 +15,15 @@
                   },
                   {
                       "path":  "systems/ระบบตรวจสอบเงิน.html",
-                      "sha256":  "99E746D4C30CA1F9D0A33DBB6BD24DE7E8D44A647138C5C949B0F5F5E144582E"
+                      "sha256":  "F7809F8FF735C43E6AE95BE868BB34EDE152628642A70C7E9815595633A004A4"
                   },
                   {
                       "path":  "systems/ระบบตรวจสอบการลงทะเบียน.html",
-                      "sha256":  "8BFA294B9CAA473431C998F05B873A6FC5CC4F620A2A3A08B696BCACF2DDEFC2"
+                      "sha256":  "3048051CFCE145B8B8B254444AD1AAFD49570AB4B06432DCAD2FDD1F73D2F061"
                   },
                   {
                       "path":  "systems/ระบบตรวจสอบคาดว่าจะสำเร็จการศึกษา.html",
-                      "sha256":  "7D83C1AF6703FF9A2FAD763317F728FD18440F953557C93FBB67F11F60C86CC7"
+                      "sha256":  "BA74CFC5DAE450185F1400F92FC9FAD3EF06B694A62A260859C14FE1D48F8FCF"
                   }
               ]
 }
