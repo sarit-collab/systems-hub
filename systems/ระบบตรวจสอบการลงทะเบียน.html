@@ -128,6 +128,11 @@ h2{font-size:17px;margin:0 0 4px}
   .tab{width:auto;white-space:nowrap;flex:none}
 }
 @media (max-width:760px){.uploads,.grid2{grid-template-columns:1fr}.kpi .v{font-size:24px}h1{font-size:19px}.term-pill{margin-left:0}}
+.rfiles{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;font-size:13px}
+.rfiles span{display:inline-flex;align-items:center;gap:8px;padding:4px 6px 4px 12px;border-radius:999px;background:#f3edff;color:#4c1d95}
+.rfiles button{border:0;background:transparent;color:inherit;cursor:pointer;font:inherit;padding:2px 7px;border-radius:999px}
+.rfiles button:hover{background:#ddd0fb}
+.rfiles .dup{flex-basis:100%;color:#b45309}
 </style>
 </head>
 <body>
@@ -149,6 +154,7 @@ h2{font-size:17px;margin:0 0 4px}
   <hr>
   <div class="side-h">ผลการตรวจสอบ</div>
   <button class="tab" data-p="pUnreg" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M17 8l5 5M22 8l-5 5"/></svg>ยังไม่ลงทะเบียน <span class="n" id="nUnreg">0</span></button>
+  <button class="tab" data-p="pLast" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>ลงทะเบียนล่าสุดของนักศึกษา</button>
   <button class="tab" data-p="pFac" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>สถิติรายคณะ</button>
   <button class="tab" data-p="pLevel" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>สถิติรายระดับ / ประเภท</button>
   <button class="tab" data-p="pExtra" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>มีใน R30 ไม่พบใน A001 <span class="n" id="nExtra">0</span></button>
@@ -158,9 +164,10 @@ h2{font-size:17px;margin:0 0 4px}
   <section class="card">
     <div class="uploads">
       <label class="drop" id="dropA"><div class="ic">A001</div><div><b>ไฟล์ A001 — สถานะนักศึกษา</b><small id="nameA">คลิกหรือลากไฟล์ .xlsx มาวาง</small></div><input type="file" accept=".xlsx,.xls,.csv" hidden></label>
-      <label class="drop" id="dropR"><div class="ic">R30</div><div><b>ไฟล์ R30 — การลงทะเบียน</b><small id="nameR">คลิกหรือลากไฟล์ .xlsx มาวาง</small></div><input type="file" accept=".xlsx,.xls,.csv" hidden></label>
+      <label class="drop" id="dropR"><div class="ic">R30</div><div><b>ไฟล์ R30 — การลงทะเบียน</b><small id="nameR">ใส่ได้หลายไฟล์ เช่น ไฟล์ละ 1 เทอม</small></div><input type="file" multiple accept=".xlsx,.xls,.csv" hidden></label>
       <label class="drop" id="dropG"><div class="ic">A097</div><div><b>ไฟล์ A097 — ผู้สำเร็จการศึกษา <span class="opt">ไม่บังคับ</span></b><small id="nameG">ใช้ตรวจผู้ที่อยู่ใน R30 แต่ไม่พบใน A001</small></div><input type="file" accept=".xlsx,.xls,.csv" hidden></label>
     </div>
+    <div class="rfiles" id="rFiles"></div>
     <div class="hint">ระบบอ่านไฟล์และประมวลผลในเครื่องนี้เท่านั้น ไม่มีการส่งข้อมูลออกไปที่ใด · วางหลายไฟล์พร้อมกันได้ ระบบจะแยกให้เองจากหัวคอลัมน์</div>
     <div class="loading" id="loading"><div class="spin"></div><span id="loadingTxt">กำลังอ่านไฟล์…</span></div>
     <div class="msg" id="msg"></div>
@@ -202,7 +209,25 @@ h2{font-size:17px;margin:0 0 4px}
         <tbody id="tbUnreg"></tbody>
       </table></div>
       <div class="pager" id="pgUnreg"></div>
-      <p class="hint" id="lastNote"></p>
+      <p class="hint lastNote"></p>
+    </section>
+
+    <!-- Latest registration of every A001 student -->
+    <section class="panel" id="pLast">
+      <div class="filters">
+        <div class="f" style="flex:2"><label>ค้นหา (รหัส / ชื่อ / นามสกุล / หลักสูตร)</label><input id="qL" placeholder="พิมพ์เพื่อค้นหา…"></div>
+        <div class="f"><label>ลงทะเบียนล่าสุด</label><select id="lTerm"></select></div>
+        <div class="f"><label>คณะ</label><select id="lFac"></select></div>
+        <div class="f"><label>ระดับ</label><select id="lLevel"></select></div>
+        <div class="f"><label>สถานะใน A001</label><select id="lStatus"></select></div>
+        <button class="btn" id="expLast">ส่งออก Excel</button>
+      </div>
+      <div class="tw"><table>
+        <thead><tr><th>#</th><th>รหัสนักศึกษา</th><th>ชื่อ - นามสกุล</th><th>ระดับ</th><th>คณะ</th><th>หลักสูตร</th><th>ลงทะเบียนล่าสุด<br>(ปี/เทอม)</th><th>ประเภท</th><th>สถานะใน A001</th></tr></thead>
+        <tbody id="tbLast"></tbody>
+      </table></div>
+      <div class="pager" id="pgLast"></div>
+      <p class="hint lastNote"></p>
     </section>
 
     <!-- Faculty stats -->
@@ -279,7 +304,7 @@ const facLabel = n => { const f = FACULTIES[FAC_IDX[n]]; return f ? `${f[0]} ${n
 const LEVEL_ORDER = ['ปริญญาตรี','ปริญญามหาบัณฑิต','ปริญญาดุษฎีบัณฑิต','นักศึกษาพิเศษ','ประกาศนียบัตรวิชาชีพ'];
 const lvRank = l => { const i = LEVEL_ORDER.indexOf(l); if (i>=0) return i; return /ประกาศนียบัตร|ปวช/.test(l) ? 4.5 : 99; };
 const levelCmp = (a,b) => lvRank(a)-lvRank(b) || a.localeCompare(b,'th');
-const S = { A:null, R:null, aName:'', rName:'', term:null, data:null, pageU:1, pageE:1 };
+const S = { A:null, R:null, aName:'', rName:'', term:null, data:null, pageU:1, pageE:1, pageL:1, rFiles:[] };
 const PER = 50;
 const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('th-TH');
@@ -327,20 +352,47 @@ async function handleFiles(files, hint){
       if (k==='A' && !rows[0].hasOwnProperty('สถานะ')){ msg(`${file.name} ไม่ใช่ไฟล์ A001`); continue; }
       if (k==='R' && !rows[0].hasOwnProperty('สถานะการลงทะเบียน')){ msg(`${file.name} ไม่ใช่ไฟล์ R30`); continue; }
       if (k==='G' && !rows[0].hasOwnProperty('รหัสนักศึกษา')){ msg(`${file.name} ไม่ใช่ไฟล์ A097`); continue; }
+      if (k==='R'){ addR(file.name, rows); continue; }
       S[k] = rows;
       $('drop'+k).classList.add('done');
       $('name'+k).textContent = `${file.name} · ${fmt(rows.length)} รายการ`;
     }catch(e){ msg(`อ่านไฟล์ ${file.name} ไม่สำเร็จ: ${e.message}`); }
   }
   loading(false);
-  if (S.A && S.R){
-    S.data = null; S.selLv = null; S.selFac = null;
-    document.querySelectorAll('.tab').forEach(b => { if (b.dataset.p!=='pUpload') b.disabled = true; });
-    showPanel('pUpload');
-    setupTerms();
-    $('condCard').scrollIntoView({behavior:'smooth', block:'start'});
-  }
+  refresh();
 }
+function refresh(){
+  S.data = null; S.selLv = null; S.selFac = null;
+  document.querySelectorAll('.tab').forEach(b => { if (b.dataset.p!=='pUpload') b.disabled = true; });
+  showPanel('pUpload');
+  const ready = S.A && S.R;
+  if (!ready){ $('condCard').style.display = 'none'; $('termPill').style.display = 'none'; return; }
+  setupTerms();
+  $('condCard').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+/* ---------- R30 หลายไฟล์ (เช่น ไฟล์ละ 1 เทอม) ---------- */
+const termOf = r => `${r['ปีการศึกษา']}/${r['ภาคการศึกษา']}`;
+const termCmp = (a,b) => { const [ya,ta]=a.split('/').map(Number),[yb,tb]=b.split('/').map(Number); return yb-ya||tb-ta; };   // ใหม่ -> เก่า
+function addR(name, rows){
+  const f = { name, rows, terms:[...new Set(rows.map(termOf))].sort(termCmp) };
+  const i = S.rFiles.findIndex(x => x.name===name && x.terms.some(t => f.terms.includes(t)));   // ชื่อเดิมและเทอมเดิม = แทนที่
+  if (i>=0) S.rFiles[i] = f; else S.rFiles.push(f);
+  syncR();
+}
+function syncR(){
+  const fs = S.rFiles;
+  S.R = fs.length ? [].concat(...fs.map(f=>f.rows)) : null;
+  $('dropR').classList.toggle('done', !!fs.length);
+  const terms = [...new Set(fs.flatMap(f=>f.terms))].sort(termCmp);
+  $('nameR').textContent = !fs.length ? 'ใส่ได้หลายไฟล์ เช่น ไฟล์ละ 1 เทอม'
+    : `${fmt(fs.length)} ไฟล์ · ${fmt(terms.length)} เทอม · ${fmt(S.R.length)} รายการ — ลากไฟล์เทอมอื่นมาเพิ่มได้`;
+  const dup = terms.filter(t => fs.filter(f=>f.terms.includes(t)).length > 1);
+  const span = f => f.terms.length>1 ? `${f.terms[f.terms.length-1]} ถึง ${f.terms[0]}` : f.terms[0];
+  $('rFiles').innerHTML = fs.map((f,i)=>`<span title="${esc(f.name)}">R30 ${esc(span(f))} · ${fmt(f.rows.length)} รายการ<button data-i="${i}" aria-label="เอาไฟล์ ${esc(f.name)} ออก">✕</button></span>`).join('')
+    + (dup.length ? `<div class="dup">เทอม ${esc(dup.join(', '))} มีอยู่ในมากกว่า 1 ไฟล์ ระบบนับรวมกัน — ถ้าเป็นไฟล์เก่ากับไฟล์ใหม่ของเทอมเดียวกัน ให้กด ✕ เอาไฟล์เก่าออก</div>` : '');
+}
+$('rFiles').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (!b) return; S.rFiles.splice(+b.dataset.i,1); syncR(); refresh(); });
 window.loadFiles = handleFiles;
 
 for (const [id, hint] of [['dropA','A'],['dropR','R'],['dropG','G']]){
@@ -359,15 +411,17 @@ function setupTerms(){
   sel.innerHTML = terms.map(t=>`<option>${t}</option>`).join('');
   // ปี/เทอมล่าสุดที่แต่ละคนลงทะเบียน จากทุกปี-เทอมที่มีใน R30
   const rank = new Map(terms.map((t,i)=>[t,i]));   // 0 = ล่าสุด
-  S.last = new Map();
+  S.last = new Map();   // id -> {t, type}
   for (const r of S.R){
-    const id = normId(r['รหัสนักศึกษา']), t = `${r['ปีการศึกษา']}/${r['ภาคการศึกษา']}`;
+    const id = normId(r['รหัสนักศึกษา']), t = termOf(r);
     if (!id || !(Number(r['ปีการศึกษา']) > 0)) continue;
-    if (!S.last.has(id) || rank.get(t) < rank.get(S.last.get(id))) S.last.set(id, t);
+    const cur = S.last.get(id);
+    if (!cur || rank.get(t) <= rank.get(cur.t)) S.last.set(id, {t, type:String(r['สถานะการลงทะเบียน']||'ลงทะเบียน')});
   }
-  $('lastNote').textContent = terms.length > 1
-    ? `ลงทะเบียนล่าสุด = ปี/เทอมล่าสุดที่พบใน R30 ที่นำเข้า (มีข้อมูล ${terms[terms.length-1]} ถึง ${terms[0]}) · "ไม่พบใน R30" = ไม่มีรายการในช่วงนี้`
-    : `ไฟล์ R30 ที่นำเข้ามีเฉพาะ ${terms[0]} จึงหาปี/เทอมล่าสุดของผู้ที่ยังไม่ลงทะเบียนไม่ได้ — ให้ export R30 ที่มีหลายปี-เทอมในไฟล์เดียว`;
+  const note = terms.length > 1
+    ? `ลงทะเบียนล่าสุด = ปี/เทอมล่าสุดที่พบใน R30 ที่นำเข้า ${fmt(terms.length)} เทอม (${[...terms].reverse().join(', ')}) · "ไม่พบใน R30" = ไม่มีรายการในเทอมเหล่านี้`
+    : `ตอนนี้มี R30 เฉพาะเทอม ${terms[0]} — ลาก R30 ของเทอมก่อนหน้ามาเพิ่มที่เมนู นำเข้าไฟล์ เพื่อดูว่าลงทะเบียนล่าสุดเมื่อใด`;
+  document.querySelectorAll('.lastNote').forEach(e => e.textContent = note);
   sel.value = terms[0];
   $('termPill').style.display = 'flex';
   compute();
@@ -448,12 +502,12 @@ function applySel(jump){
   S.selLv = lv; S.selFac = fa;
   const keep = p => lv.has(p.level) && fa.has(p.fac);
   const F = S.full;
-  S.data = { ...F, people:F.people.filter(keep), unreg:F.unreg.filter(keep), extra:F.extra.filter(keep) };
-  S.pageU = 1; S.pageE = 1;
+  S.data = { ...F, cur:F.people.filter(p=>p.a && keep(p)).sort((x,y)=>facCmp(x.fac,y.fac) || x.id.localeCompare(y.id)), people:F.people.filter(keep), unreg:F.unreg.filter(keep), extra:F.extra.filter(keep) };
+  S.pageU = 1; S.pageE = 1; S.pageL = 1;
   document.querySelectorAll('.tab:disabled').forEach(b => b.disabled = false);
   const cur = document.querySelector('.tab.on')?.dataset.p;
   showPanel(jump ? 'pUnreg' : (cur || 'pUpload'));
-  renderCondBar(); fillFilters(); renderKpis(); renderUnreg(); renderStats(); renderExtra();
+  renderCondBar(); fillFilters(); renderKpis(); renderUnreg(); renderLast(); renderStats(); renderExtra();
 }
 function renderCondBar(){
   const allLv = $('chkLv').querySelectorAll('input').length, allFa = $('chkFac').querySelectorAll('input').length;
@@ -512,7 +566,7 @@ function renderUnreg(){
   const start = (S.pageU-1)*PER;
   $('tbUnreg').innerHTML = rows.length ? rows.slice(start,start+PER).map((p,i)=>{ const a=p.a; return `<tr>
     <td class="num">${start+i+1}</td><td class="mono">${esc(p.id)}</td><td>${esc(a['คำนำหน้า'])}${esc(a['ชื่อ'])} ${esc(a['นามสกุล'])}</td>
-    <td>${esc(p.level)}</td><td>${esc(p.fac)}</td><td>${esc(a['หลักสูตร'])}</td><td>${S.last.has(p.id) ? esc(S.last.get(p.id)) : '<span class="hint">ไม่พบใน R30</span>'}</td><td>${statusTag(a['สถานะ'])}${p.g?` <span class="tag ok">สำเร็จการศึกษา (A097)</span>`:''}</td>
+    <td>${esc(p.level)}</td><td>${esc(p.fac)}</td><td>${esc(a['หลักสูตร'])}</td><td>${lastCell(p)}</td><td>${statusTag(a['สถานะ'])}${p.g?` <span class="tag ok">สำเร็จการศึกษา (A097)</span>`:''}</td>
     </tr>`; }).join('')
     : `<tr><td colspan="8" class="empty">ไม่พบรายชื่อตามเงื่อนไข</td></tr>`;
   pager('pgUnreg', rows.length, S.pageU, pages, n => { S.pageU=n; renderUnreg(); });
@@ -524,6 +578,37 @@ function pager(id, total, page, pages, go){
   b1.onclick = () => go(page-1); b2.onclick = () => go(page+1);
 }
 ['q','fFac','fLevel','fStatus'].forEach(id => $(id).addEventListener(id==='q'?'input':'change', () => { S.pageU=1; renderUnreg(); }));
+
+/* ---------- Latest registration (นักศึกษาทุกคนใน A001) ---------- */
+const NO_REG = 'ไม่พบใน R30';
+const lastTerm = p => S.last.get(p.id)?.t || NO_REG;
+const lastCell = p => S.last.has(p.id) ? esc(lastTerm(p)) : `<span class="hint">${NO_REG}</span>`;
+function fillLast(){
+  const cur = S.data.cur, keep = (id, html) => { const v = $(id).value; $(id).innerHTML = html; $(id).value = v; if ($(id).selectedIndex < 0) $(id).value = ''; };
+  const tc = countBy(cur, lastTerm);
+  const terms = Object.keys(tc).filter(t=>t!==NO_REG).sort(termCmp); if (tc[NO_REG]) terms.push(NO_REG);
+  keep('lTerm', `<option value="">ทุกเทอม</option>` + terms.map(t=>`<option value="${esc(t)}">${esc(t)} (${fmt(tc[t])} คน)</option>`).join(''));
+  keep('lFac', `<option value="">ทุกคณะ</option>` + [...new Set(cur.map(p=>p.fac))].sort(facCmp).map(v=>`<option value="${esc(v)}">${esc(facLabel(v))}</option>`).join(''));
+  keep('lLevel', opts([...new Set(cur.map(p=>p.level))].sort(levelCmp),'ทุกระดับ'));
+  keep('lStatus', opts([...new Set(cur.map(p=>String(p.a['สถานะ']||'-')))].sort((a,b)=>a.localeCompare(b,'th')),'ทุกสถานะ'));
+}
+function filteredLast(){
+  const q=$('qL').value.trim().toLowerCase(), t=$('lTerm').value, fa=$('lFac').value, lv=$('lLevel').value, st=$('lStatus').value;
+  return S.data.cur.filter(p => { const a=p.a;
+    return (!t || lastTerm(p)===t) && (!fa || p.fac===fa) && (!lv || p.level===lv) && (!st || String(a['สถานะ']||'-')===st)
+      && (!q || `${p.id} ${a['ชื่อ']} ${a['นามสกุล']} ${a['หลักสูตร']} ${a['ชื่อ-ปริญญา']}`.toLowerCase().includes(q)); });
+}
+function renderLast(){
+  fillLast();
+  const rows = filteredLast(), pages = Math.max(1, Math.ceil(rows.length/PER)); S.pageL = Math.min(S.pageL, pages);
+  const start = (S.pageL-1)*PER;
+  $('tbLast').innerHTML = rows.length ? rows.slice(start,start+PER).map((p,i)=>{ const a=p.a, l=S.last.get(p.id); return `<tr>
+    <td class="num">${start+i+1}</td><td class="mono">${esc(p.id)}</td><td>${esc(a['คำนำหน้า'])}${esc(a['ชื่อ'])} ${esc(a['นามสกุล'])}</td>
+    <td>${esc(p.level)}</td><td>${esc(p.fac)}</td><td>${esc(a['หลักสูตร'])}</td><td>${lastCell(p)}</td><td>${l?`<span class="tag">${esc(shortType(l.type))}</span>`:''}</td><td>${statusTag(a['สถานะ'])}</td></tr>`; }).join('')
+    : `<tr><td colspan="9" class="empty">ไม่พบรายชื่อตามเงื่อนไข</td></tr>`;
+  pager('pgLast', rows.length, S.pageL, pages, n => { S.pageL=n; renderLast(); });
+}
+['qL','lTerm','lFac','lLevel','lStatus'].forEach(id => $(id).addEventListener(id==='qL'?'input':'change', () => { S.pageL=1; renderLast(); }));
 
 /* ---------- Stats ---------- */
 function groupStats(people, keyFn){
@@ -609,13 +694,15 @@ document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () =>
 }));
 
 /* ---------- export ---------- */
-const unregRow = (p,i) => { const a=p.a; return {'ลำดับ':i+1,'รหัสนักศึกษา':p.id,'คำนำหน้า':a['คำนำหน้า'],'ชื่อ':a['ชื่อ'],'นามสกุล':a['นามสกุล'],'ระดับ':p.level,'คณะ':p.fac,'หลักสูตร':a['หลักสูตร'],'ชื่อ-ปริญญา':a['ชื่อ-ปริญญา'],'ลงทะเบียนล่าสุด (ปี/เทอม)':S.last.get(p.id)||'ไม่พบใน R30','รหัสสถานะ':a['รหัสสถานะ'],'สถานะใน A001':a['สถานะ'],'ตรวจกับ A097':p.g?gradInfo(p):'','บัญชีค่าใช้จ่าย':a['บัญชีค่าใช้จ่าย']}; };
+const unregRow = (p,i) => { const a=p.a; return {'ลำดับ':i+1,'รหัสนักศึกษา':p.id,'คำนำหน้า':a['คำนำหน้า'],'ชื่อ':a['ชื่อ'],'นามสกุล':a['นามสกุล'],'ระดับ':p.level,'คณะ':p.fac,'หลักสูตร':a['หลักสูตร'],'ชื่อ-ปริญญา':a['ชื่อ-ปริญญา'],'ลงทะเบียนล่าสุด (ปี/เทอม)':lastTerm(p),'รหัสสถานะ':a['รหัสสถานะ'],'สถานะใน A001':a['สถานะ'],'ตรวจกับ A097':p.g?gradInfo(p):'','บัญชีค่าใช้จ่าย':a['บัญชีค่าใช้จ่าย']}; };
 const extraRow = (p,i) => { const r=p.r; return {'ลำดับ':i+1,'รหัสนักศึกษา':p.id,'คำนำหน้า':r['คำนำหน้า'],'ชื่อ':r['ชื่อ'],'นามสกุล':r['นามสกุล'],'ระดับ':p.level,'คณะ':p.fac,'หลักสูตร':r['ชื่อหลักสูตร'],'สถานะการลงทะเบียน':p.type,'ตรวจกับ A097':gradInfo(p)}; };
 const statRows = (list, head) => { const {types}=S.data; return list.map(o => { const x={[head]:o.key,'นักศึกษาทั้งหมด':o.total}; types.forEach(t=>x[shortType(t)]=o.t[t]||0); x['ลงทะเบียนแล้วรวม']=o.reg; x['ยังไม่ลงทะเบียน']=o.unreg; x['% ลงทะเบียน']=o.total?+(o.reg*100/o.total).toFixed(2):0; return x; }); };
 function sheet(rows){ const ws = XLSX.utils.json_to_sheet(rows); if (rows[0]) ws['!cols'] = Object.keys(rows[0]).map(k=>({wch:Math.max(10, Math.min(45, k.length+4, ...rows.slice(0,200).map(r=>String(r[k]??'').length+2)))})); return ws; }
 const tag = () => S.data.term.replace('/','-');
 function save(wb, name){ XLSX.writeFile(wb, `${name}_${tag()}.xlsx`); }
 $('expUnreg').onclick = () => { const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, sheet(filteredUnreg().map(unregRow)), 'ยังไม่ลงทะเบียน'); save(wb,'รายชื่อยังไม่ลงทะเบียน'); };
+const lastRow = (p,i) => { const a=p.a, l=S.last.get(p.id); return {'ลำดับ':i+1,'รหัสนักศึกษา':p.id,'คำนำหน้า':a['คำนำหน้า'],'ชื่อ':a['ชื่อ'],'นามสกุล':a['นามสกุล'],'ระดับ':p.level,'คณะ':p.fac,'หลักสูตร':a['หลักสูตร'],'ชื่อ-ปริญญา':a['ชื่อ-ปริญญา'],'ลงทะเบียนล่าสุด (ปี/เทอม)':lastTerm(p),'ประเภทการลงทะเบียนล่าสุด':l?l.type:'','รหัสสถานะ':a['รหัสสถานะ'],'สถานะใน A001':a['สถานะ']}; };
+$('expLast').onclick = () => { const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, sheet(filteredLast().map(lastRow)), 'ลงทะเบียนล่าสุด'); save(wb,'ลงทะเบียนล่าสุดของนักศึกษา'); };
 $('expExtra').onclick = () => { const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, sheet(filteredExtra().map(extraRow)), 'ไม่พบในA001'); save(wb,'R30_ไม่พบในA001'); };
 $('expStats').onclick = () => {
   const {people, unreg, extra} = S.data, wb = XLSX.utils.book_new();
