@@ -1,13 +1,13 @@
 {
-    "version":  "2026.12.24.1",
+    "version":  "2026.12.24.2",
     "files":  [
                   {
                       "path":  "index.html",
-                      "sha256":  "03F3646BB3BAB704AF517CD2EB2506C38657E7B6ED16DCF64C1D3192BF2348DE"
+                      "sha256":  "247C11348CC39B1398B209BDF85430993E07DC6E7D30BD7FE3396AAC20D76233"
                   },
                   {
                       "path":  "version.js",
-                      "sha256":  "676644CEF22EE5586247454B1D47C4B00F664236E9FA94056379FE48974CDB6D"
+                      "sha256":  "2EA94A68195BE225A683FA900094B462CD81EE931EF39B6F7CD3D1B2D1E73501"
                   },
                   {
                       "path":  "hub.ico",
@@ -19,7 +19,7 @@
                   },
                   {
                       "path":  "systems/ระบบตรวจสอบการลงทะเบียน.html",
-                      "sha256":  "DE06721D4FE39EC78DC3399D9892F51386B41F8095B625CBE718C1262F6E26D9"
+                      "sha256":  "E74FE0091393F4E860841EDDBBA56FFD95D6FD20F74900D2E68FA9BB86F80A86"
                   },
                   {
                       "path":  "systems/ระบบตรวจสอบคาดว่าจะสำเร็จการศึกษา.html",

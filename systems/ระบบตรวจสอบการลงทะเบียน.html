@@ -198,10 +198,11 @@ h2{font-size:17px;margin:0 0 4px}
         <button class="btn" id="expUnreg">ส่งออก Excel</button>
       </div>
       <div class="tw"><table>
-        <thead><tr><th>#</th><th>รหัสนักศึกษา</th><th>ชื่อ - นามสกุล</th><th>ระดับ</th><th>คณะ</th><th>หลักสูตร</th><th>สถานะใน A001</th></tr></thead>
+        <thead><tr><th>#</th><th>รหัสนักศึกษา</th><th>ชื่อ - นามสกุล</th><th>ระดับ</th><th>คณะ</th><th>หลักสูตร</th><th>ลงทะเบียนล่าสุด<br>(ปี/เทอม)</th><th>สถานะใน A001</th></tr></thead>
         <tbody id="tbUnreg"></tbody>
       </table></div>
       <div class="pager" id="pgUnreg"></div>
+      <p class="hint" id="lastNote"></p>
     </section>
 
     <!-- Faculty stats -->
@@ -356,6 +357,17 @@ function setupTerms(){
     .sort((a,b)=>{ const [ya,ta]=a.split('/').map(Number),[yb,tb]=b.split('/').map(Number); return yb-ya||tb-ta; });
   const sel = $('termSel');
   sel.innerHTML = terms.map(t=>`<option>${t}</option>`).join('');
+  // ปี/เทอมล่าสุดที่แต่ละคนลงทะเบียน จากทุกปี-เทอมที่มีใน R30
+  const rank = new Map(terms.map((t,i)=>[t,i]));   // 0 = ล่าสุด
+  S.last = new Map();
+  for (const r of S.R){
+    const id = normId(r['รหัสนักศึกษา']), t = `${r['ปีการศึกษา']}/${r['ภาคการศึกษา']}`;
+    if (!id || !(Number(r['ปีการศึกษา']) > 0)) continue;
+    if (!S.last.has(id) || rank.get(t) < rank.get(S.last.get(id))) S.last.set(id, t);
+  }
+  $('lastNote').textContent = terms.length > 1
+    ? `ลงทะเบียนล่าสุด = ปี/เทอมล่าสุดที่พบใน R30 ที่นำเข้า (มีข้อมูล ${terms[terms.length-1]} ถึง ${terms[0]}) · "ไม่พบใน R30" = ไม่มีรายการในช่วงนี้`
+    : `ไฟล์ R30 ที่นำเข้ามีเฉพาะ ${terms[0]} จึงหาปี/เทอมล่าสุดของผู้ที่ยังไม่ลงทะเบียนไม่ได้ — ให้ export R30 ที่มีหลายปี-เทอมในไฟล์เดียว`;
   sel.value = terms[0];
   $('termPill').style.display = 'flex';
   compute();
@@ -500,9 +512,9 @@ function renderUnreg(){
   const start = (S.pageU-1)*PER;
   $('tbUnreg').innerHTML = rows.length ? rows.slice(start,start+PER).map((p,i)=>{ const a=p.a; return `<tr>
     <td class="num">${start+i+1}</td><td class="mono">${esc(p.id)}</td><td>${esc(a['คำนำหน้า'])}${esc(a['ชื่อ'])} ${esc(a['นามสกุล'])}</td>
-    <td>${esc(p.level)}</td><td>${esc(p.fac)}</td><td>${esc(a['หลักสูตร'])}</td><td>${statusTag(a['สถานะ'])}${p.g?` <span class="tag ok">สำเร็จการศึกษา (A097)</span>`:''}</td>
+    <td>${esc(p.level)}</td><td>${esc(p.fac)}</td><td>${esc(a['หลักสูตร'])}</td><td>${S.last.has(p.id) ? esc(S.last.get(p.id)) : '<span class="hint">ไม่พบใน R30</span>'}</td><td>${statusTag(a['สถานะ'])}${p.g?` <span class="tag ok">สำเร็จการศึกษา (A097)</span>`:''}</td>
     </tr>`; }).join('')
-    : `<tr><td colspan="7" class="empty">ไม่พบรายชื่อตามเงื่อนไข</td></tr>`;
+    : `<tr><td colspan="8" class="empty">ไม่พบรายชื่อตามเงื่อนไข</td></tr>`;
   pager('pgUnreg', rows.length, S.pageU, pages, n => { S.pageU=n; renderUnreg(); });
 }
 function pager(id, total, page, pages, go){
@@ -597,7 +609,7 @@ document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () =>
 }));
 
 /* ---------- export ---------- */
-const unregRow = (p,i) => { const a=p.a; return {'ลำดับ':i+1,'รหัสนักศึกษา':p.id,'คำนำหน้า':a['คำนำหน้า'],'ชื่อ':a['ชื่อ'],'นามสกุล':a['นามสกุล'],'ระดับ':p.level,'คณะ':p.fac,'หลักสูตร':a['หลักสูตร'],'ชื่อ-ปริญญา':a['ชื่อ-ปริญญา'],'รหัสสถานะ':a['รหัสสถานะ'],'สถานะใน A001':a['สถานะ'],'ตรวจกับ A097':p.g?gradInfo(p):'','บัญชีค่าใช้จ่าย':a['บัญชีค่าใช้จ่าย']}; };
+const unregRow = (p,i) => { const a=p.a; return {'ลำดับ':i+1,'รหัสนักศึกษา':p.id,'คำนำหน้า':a['คำนำหน้า'],'ชื่อ':a['ชื่อ'],'นามสกุล':a['นามสกุล'],'ระดับ':p.level,'คณะ':p.fac,'หลักสูตร':a['หลักสูตร'],'ชื่อ-ปริญญา':a['ชื่อ-ปริญญา'],'ลงทะเบียนล่าสุด (ปี/เทอม)':S.last.get(p.id)||'ไม่พบใน R30','รหัสสถานะ':a['รหัสสถานะ'],'สถานะใน A001':a['สถานะ'],'ตรวจกับ A097':p.g?gradInfo(p):'','บัญชีค่าใช้จ่าย':a['บัญชีค่าใช้จ่าย']}; };
 const extraRow = (p,i) => { const r=p.r; return {'ลำดับ':i+1,'รหัสนักศึกษา':p.id,'คำนำหน้า':r['คำนำหน้า'],'ชื่อ':r['ชื่อ'],'นามสกุล':r['นามสกุล'],'ระดับ':p.level,'คณะ':p.fac,'หลักสูตร':r['ชื่อหลักสูตร'],'สถานะการลงทะเบียน':p.type,'ตรวจกับ A097':gradInfo(p)}; };
 const statRows = (list, head) => { const {types}=S.data; return list.map(o => { const x={[head]:o.key,'นักศึกษาทั้งหมด':o.total}; types.forEach(t=>x[shortType(t)]=o.t[t]||0); x['ลงทะเบียนแล้วรวม']=o.reg; x['ยังไม่ลงทะเบียน']=o.unreg; x['% ลงทะเบียน']=o.total?+(o.reg*100/o.total).toFixed(2):0; return x; }); };
 function sheet(rows){ const ws = XLSX.utils.json_to_sheet(rows); if (rows[0]) ws['!cols'] = Object.keys(rows[0]).map(k=>({wch:Math.max(10, Math.min(45, k.length+4, ...rows.slice(0,200).map(r=>String(r[k]??'').length+2)))})); return ws; }
