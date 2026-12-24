@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ระบบตรวจสอบเงิน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f2f7f5; --card:#ffffff; --ink:#16302a; --mute:#5d716a; --line:#dbe7e2;
+  --pri:#40826d; --pri-dark:#2b5f4f; --pri-deep:#1f4a3d; --pri-soft:#e6f2ed; --pri-softer:#f4faf7;
+  --debt:#c8562f; --debt-soft:#fbece5;
+  --ref:#1f7899; --ref-soft:#e2f1f6;
+  --bal:#b07a12; --bal-soft:#fcf2db;
+  --mix:#8a9a94;
+  --shadow:0 1px 2px rgba(22,48,42,.05),0 6px 20px rgba(22,48,42,.05);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Sarabun',system-ui,sans-serif;font-size:15px}
+header{background:linear-gradient(120deg,var(--pri-deep) 0%,var(--pri-dark) 45%,var(--pri) 100%);color:#fff;padding:18px 24px 56px;position:relative;overflow:hidden}
+header::after{content:"";position:absolute;right:-80px;top:-120px;width:340px;height:340px;border-radius:50%;background:rgba(255,255,255,.06)}
+header .in{max-width:1400px;margin:0 auto;display:flex;gap:14px;align-items:center;flex-wrap:wrap;position:relative;z-index:1}
+header .logo{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.15);display:grid;place-items:center;flex:none}
+header h1{font-size:21px;margin:0;font-weight:700;letter-spacing:.2px}
+header .sub{font-size:13px;opacity:.8;margin-top:2px}
+header .meta{margin-left:auto;font-size:13px;background:rgba(255,255,255,.14);padding:6px 12px;border-radius:99px}
+nav{max-width:1400px;margin:-40px auto 0;padding:0 24px;position:relative;z-index:2}
+nav .bar{display:flex;gap:4px;background:var(--card);border-radius:14px;padding:6px;box-shadow:var(--shadow);overflow-x:auto}
+nav button{border:0;background:none;padding:10px 16px;font:inherit;color:var(--mute);cursor:pointer;border-radius:10px;white-space:nowrap;display:flex;gap:8px;align-items:center}
+nav button .no{width:22px;height:22px;border-radius:50%;background:var(--pri-soft);color:var(--pri-dark);font-size:12px;font-weight:700;display:grid;place-items:center}
+nav button:hover:not(:disabled){background:var(--pri-softer);color:var(--pri-dark)}
+nav button.on{background:var(--pri);color:#fff;font-weight:600}
+nav button.on .no{background:rgba(255,255,255,.22);color:#fff}
+nav button:disabled{opacity:.4;cursor:not-allowed}
+main{padding:20px 24px 40px;max-width:1400px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:var(--shadow)}
+.card h3{margin:0 0 4px;font-size:16px}
+.card .hint{color:var(--mute);font-size:13px;margin:0 0 12px}
+.drop{border:2px dashed #b9d4ca;border-radius:14px;padding:48px 16px;text-align:center;cursor:pointer;background:var(--pri-softer);transition:.15s}
+.drop:hover,.drop.over{border-color:var(--pri);background:var(--pri-soft)}
+.drop .ic{width:56px;height:56px;margin:0 auto 12px;border-radius:16px;background:var(--pri);color:#fff;display:grid;place-items:center}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;font:inherit;cursor:pointer;transition:.12s}
+.btn:hover:not(:disabled){border-color:var(--pri);color:var(--pri-dark)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.pri:hover{background:var(--pri-dark);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+input[type=text],select{font:inherit;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink)}
+input[type=text]:focus,select:focus{outline:2px solid var(--pri-soft);border-color:var(--pri)}
+input[type=checkbox]{accent-color:var(--pri);width:16px;height:16px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.row label{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:16px}
+@media (max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.stats{grid-template-columns:1fr}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 16px 14px 20px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.stat::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent,var(--pri))}
+.stat .k{font-size:13px;color:var(--mute)}
+.stat .v{font-size:26px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.stat .s{font-size:12px;color:var(--mute);margin-top:2px}
+.stat.debt{--accent:var(--debt)} .stat.ref{--accent:var(--ref)} .stat.bal{--accent:var(--bal)} .stat.mix{--accent:var(--mix)}
+.c-debt{color:var(--debt)} .c-ref{color:var(--ref)} .c-bal{color:var(--bal)}
+.seg{display:inline-flex;background:var(--pri-softer);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;color:var(--ink);padding:7px 12px;font:inherit;cursor:pointer;border-radius:8px}
+.seg button:hover{color:var(--pri-dark)}
+.seg button.on{background:var(--pri);color:#fff}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+th{background:var(--pri-softer);color:var(--pri-deep);font-weight:600;position:sticky;top:0;cursor:pointer;user-select:none}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr:hover td{background:var(--pri-soft);cursor:pointer}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}
+.tag.debt{background:var(--debt-soft);color:var(--debt)}
+.tag.ref{background:var(--ref-soft);color:var(--ref)}
+.tag.bal{background:var(--bal-soft);color:var(--bal)}
+.tag.mix{background:#eef2f0;color:var(--mute)}
+tr.balrow td{background:var(--bal-soft)}
+.wrap{white-space:normal;min-width:220px;max-width:340px}
+/* report table: fit the card, scroll inside it, header stays visible */
+#tbl-wrap{max-height:68vh;overflow:auto}
+#tbl{font-size:13.5px}
+#tbl th,#tbl td{padding:8px 10px;vertical-align:top}
+#tbl th{z-index:1;box-shadow:inset 0 -1px 0 var(--line)}
+#tbl td.who{min-width:170px;white-space:normal}
+#tbl td.who b{font-weight:600}
+#tbl td.who .sub,#tbl td.org .sub{display:block;font-size:12px;color:var(--mute)}
+#tbl td.org{white-space:normal;min-width:150px;max-width:220px;line-height:1.35}
+#tbl td.sch{white-space:normal;min-width:150px;max-width:240px;line-height:1.35}
+#tbl td.st{white-space:normal;max-width:120px}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:12px;color:var(--mute);font-size:13px}
+.fees{columns:2 380px;column-gap:24px}
+.fees label{display:flex;gap:10px;align-items:flex-start;padding:7px 8px;break-inside:avoid;border-radius:8px}
+.fees label:hover{background:var(--pri-soft)}
+.fees .cnt{color:var(--mute);font-size:12px;margin-left:auto;white-space:nowrap}
+.grp{border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
+.grp:last-child{margin-bottom:0}
+.grp-hd{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:var(--pri-softer);border-bottom:1px solid var(--line)}
+.grp-hd label{display:flex;gap:8px;align-items:center;cursor:pointer;color:var(--pri-deep)}
+.grp-act{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.grp .fees{padding:6px}
+.grp .empty{padding:10px 14px;font-size:13px;color:var(--mute)}
+.btn.sm{padding:4px 10px;font-size:13px}
+.gsel{font-size:12px;padding:2px 6px;border-radius:7px;max-width:150px;flex:none}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
+.chip:hover{border-color:var(--pri)}
+.chip.all{background:var(--pri);border-color:var(--pri);color:#fff}
+.chip.some{background:var(--pri-soft);border-color:var(--pri);color:var(--pri-dark)}
+.muted{color:var(--mute)}
+.hidden{display:none!important}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid2 .card{margin-bottom:0}
+.span2{grid-column:1/-1}
+.chart{position:relative;height:300px}
+.chart.tall{height:420px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-bottom:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}}
+dialog{border:0;border-radius:16px;padding:0;max-width:min(1000px,96vw);width:100%;background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(22,48,42,.45)}
+dialog .hd{padding:14px 18px;background:var(--pri-softer);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
+dialog .bd{padding:18px;max-height:70vh;overflow:auto}
+.loading{position:fixed;inset:0;background:rgba(22,48,42,.4);display:flex;align-items:center;justify-content:center;z-index:9}
+.loading div{background:var(--card);padding:22px 30px;border-radius:14px;display:flex;gap:12px;align-items:center}
+.spin{width:22px;height:22px;border:3px solid var(--pri-soft);border-top-color:var(--pri);border-radius:50%;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (max-width:640px){main{padding:16px}header{padding:16px 16px 52px}nav{padding:0 16px}header .meta{margin-left:0}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg></div>
+  <div><h1>ระบบตรวจสอบเงิน</h1><div class="sub">ยอดหนี้ · ยอดเงินคืน · Balance ของนักศึกษา</div></div>
+  <span class="meta" id="fileMeta">ยังไม่ได้นำเข้าไฟล์</span>
+</div></header>
+<nav><div class="bar" id="tabs">
+  <button data-t="import" class="on"><span class="no">1</span>นำเข้าข้อมูล</button>
+  <button data-t="fees" disabled><span class="no">2</span>เลือกรายการ (FEEID)</button>
+  <button data-t="dash" disabled><span class="no">3</span>แดชบอร์ด</button>
+  <button data-t="report" disabled><span class="no">4</span>รายงานหนี้ / คืน / Balance</button>
+  <button data-t="scholar" disabled><span class="no">5</span>ประเภทนักศึกษา (ทุน)</button>
+</div></nav>
+<main>
+
+<!-- 1. Import -->
+<section id="t-import">
+  <div class="card">
+    <div class="drop" id="drop">
+      <div class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></div>
+      <div style="font-size:18px;font-weight:600">ลากไฟล์ Excel มาวางที่นี่ หรือคลิกเพื่อเลือกไฟล์</div>
+      <div class="muted" style="margin-top:6px">รองรับไฟล์รูปแบบ F038 (.xlsx) — ข้อมูลประมวลผลในเครื่องนี้เท่านั้น ไม่ถูกส่งออกไปที่ใด</div>
+      <input type="file" id="file" accept=".xlsx,.xls,.csv" class="hidden">
+    </div>
+  </div>
+  <div class="card">
+    <b>หลักการคำนวณ</b>
+    <ul class="muted" style="margin:8px 0 0;padding-left:20px;line-height:1.7">
+      <li>ใช้คอลัมน์ <b>BALANCE</b> (ยอดคงค้าง) เป็นค่าเริ่มต้น เปลี่ยนเป็น AMOUNT ได้ในหน้ารายงาน</li>
+      <li>ยอด <b>บวก</b> = <span class="c-debt">ยอดหนี้</span> (นักศึกษาค้างชำระ) · ยอด <b>ลบ</b> = <span class="c-ref">ยอดเงินคืน</span> (ต้องคืนให้นักศึกษา)</li>
+      <li>รวมยอดต่อ <b>นักศึกษา × ปีการศึกษา × ภาค</b> นับเฉพาะ FEEID ที่ติ๊กเลือกในหน้า 2</li>
+      <li><span class="c-bal"><b>Balance ได้</b></span> = มีทั้งยอดหนี้และยอดเงินคืนของ <b>FEEID เดียวกัน</b> ใน <b>ปี-เทอมเดียวกัน</b> นำมาหักกลบกันได้ (ยอดหักกลบ = ค่าที่น้อยกว่าระหว่างหนี้กับคืนของ FEEID นั้น)</li>
+      <li><b>มีหนี้+คืน ต่าง FEEID</b> = มีทั้งหนี้และคืนในเทอมเดียวกัน แต่คนละ FEEID จึง <b>ไม่นับเป็น Balance</b></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 2. Fee selection -->
+<section id="t-fees" class="hidden">
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div class="row">
+        <input type="text" id="feeSearch" placeholder="ค้นหา FEEID หรือชื่อรายการ" style="min-width:260px">
+        <button class="btn" id="feeAll">เลือกทั้งหมด</button>
+        <button class="btn" id="feeNone">ไม่เลือกเลย</button>
+        <button class="btn" id="feeVisible">เลือกเฉพาะที่ค้นเจอ</button>
+      </div>
+      <div class="row">
+        <span class="muted" id="feeCount"></span>
+        <button class="btn pri" id="feeGo">ไปหน้าแดชบอร์ด →</button>
+      </div>
+    </div>
+    <div class="muted" style="font-size:13px;margin-top:8px">ระบบจะจำรายการที่เลือกและกลุ่มที่จัดไว้ในเบราว์เซอร์นี้ เปิดครั้งหน้าไม่ต้องทำใหม่</div>
+  </div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <div><h3>กลุ่ม FEEID</h3><p class="hint" style="margin:0">คลิกชื่อกลุ่มเพื่อติ๊ก/เอาออกทั้งกลุ่ม · จัดรายการเข้ากลุ่มด้วยช่องเลือกท้ายแต่ละรายการ</p></div>
+      <div class="row" style="align-items:center">
+        <input type="text" id="grpName" placeholder="ชื่อกลุ่มใหม่ เช่น ค่าบำรุง" style="min-width:200px">
+        <button class="btn" id="grpAdd">+ สร้างกลุ่ม</button>
+        <select id="grpMove"></select>
+      </div>
+    </div>
+    <div class="chips" id="grpChips"></div>
+  </div>
+  <div class="card"><div id="feeList"></div></div>
+</section>
+
+<!-- 3. Dashboard -->
+<section id="t-dash" class="hidden">
+  <div class="card">
+    <div class="row">
+      <label>ปีการศึกษา<select id="dYear"></select></label>
+      <label>ภาค<select id="dSem"></select></label>
+      <label>ระดับปริญญา<select id="dLevel"></select></label>
+      <label>คณะวิชา<select id="dFaculty" style="max-width:300px"></select></label>
+      <span class="muted" style="font-size:13px;margin-left:auto">คำนวณจาก FEEID ที่เลือกไว้ · คลิกแท่งกราฟเพื่อดูรายชื่อ</span>
+    </div>
+  </div>
+  <div class="stats" id="dStats"></div>
+  <div class="grid2">
+    <div class="card span2">
+      <h3>ยอดหนี้และยอดเงินคืน ตามปีการศึกษา</h3>
+      <div class="legend"><span><i style="background:var(--debt)"></i>ยอดหนี้</span><span><i style="background:var(--ref)"></i>ยอดเงินคืน</span></div>
+      <div class="chart"><canvas id="cYear"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>สถานะ (จำนวนคน × เทอม)</h3>
+      <p class="hint">Balance ได้ = หนี้และคืนอยู่ใน FEEID เดียวกัน เทอมเดียวกัน</p>
+      <div class="chart"><canvas id="cType"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>ตามระดับปริญญา</h3>
+      <div class="legend"><span><i style="background:var(--debt)"></i>ยอดหนี้</span><span><i style="background:var(--ref)"></i>ยอดเงินคืน</span></div>
+      <div class="chart"><canvas id="cLevel"></canvas></div>
+    </div>
+    <div class="card span2">
+      <h3>ตามคณะวิชา</h3>
+      <div class="legend"><span><i style="background:var(--debt)"></i>ยอดหนี้</span><span><i style="background:var(--ref)"></i>ยอดเงินคืน</span></div>
+      <div class="chart tall"><canvas id="cFac"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>10 อันดับ FEEID ยอดหนี้สูงสุด</h3>
+      <div class="chart tall"><canvas id="cFeeDebt"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>10 อันดับ FEEID ยอดเงินคืนสูงสุด</h3>
+      <div class="chart tall"><canvas id="cFeeRef"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. Report -->
+<section id="t-report" class="hidden">
+  <div class="card">
+    <div class="row">
+      <label>ปีการศึกษา<select id="fYear"></select></label>
+      <label>ภาค<select id="fSem"></select></label>
+      <label>ระดับปริญญา<select id="fLevel"></select></label>
+      <label>คณะวิชา<select id="fFaculty" style="max-width:300px"></select></label>
+      <label>ประเภททุน<select id="fScholar" style="max-width:320px"></select></label>
+      <label>ใช้ยอดจาก<select id="fField"><option value="BALANCE">BALANCE (คงค้าง)</option><option value="AMOUNT">AMOUNT (ยอดตั้ง)</option></select></label>
+      <label>ค้นหา<input type="text" id="fSearch" placeholder="รหัส / ชื่อ / นามสกุล"></label>
+    </div>
+    <div class="row" style="margin-top:12px;justify-content:space-between">
+      <div class="seg" id="fType">
+        <button data-v="all" class="on">ทั้งหมด</button>
+        <button data-v="debt">ยอดหนี้อย่างเดียว</button>
+        <button data-v="ref">ยอดคืนอย่างเดียว</button>
+        <button data-v="bal">Balance ได้ (FEEID เดียวกัน)</button>
+        <button data-v="mix">หนี้+คืน ต่าง FEEID</button>
+      </div>
+      <button class="btn" id="export">ส่งออก Excel</button>
+    </div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="card">
+    <div class="tbl-wrap" id="tbl-wrap"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+    <div class="pager" id="pager"></div>
+  </div>
+</section>
+
+<!-- 4. Scholar -->
+<section id="t-scholar" class="hidden">
+  <div class="card">
+    <div class="row">
+      <label>ปีการศึกษา<select id="sYear"></select></label>
+      <label>ภาค<select id="sSem"></select></label>
+      <label>ระดับปริญญา<select id="sLevel"></select></label>
+      <label>คณะวิชา<select id="sFaculty" style="max-width:300px"></select></label>
+      <span class="muted" style="font-size:13px">นับจากรายการที่เลือก FEEID ไว้ · คลิกแถวเพื่อดูรายชื่อนักศึกษาในหน้ารายงาน</span>
+    </div>
+  </div>
+  <div class="card">
+    <div class="tbl-wrap"><table id="stbl"><thead></thead><tbody></tbody></table></div>
+  </div>
+</section>
+</main>
+
+<dialog id="dlg">
+  <div class="hd"><b id="dlgTitle"></b><button class="btn" onclick="dlg.close()">ปิด</button></div>
+  <div class="bd" id="dlgBody"></div>
+</dialog>
+<div class="loading hidden" id="loading"><div><span class="spin"></span>กำลังอ่านไฟล์…</div></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const fmt = n => n.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+// Refunds are stored as positive totals; show them with a leading minus
+const fmtRef = n => n ? '-' + fmt(n) : fmt(0);
+const numCmp = (a, b) => String(a).localeCompare(String(b), 'th', {numeric:true});
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const NO_SCHOLAR = '(ไม่มีทุน)';
+const LEVEL_NAME = {1:'ปริญญาตรี', 6:'ปริญญามหาบัณฑิต', 8:'ปริญญาดุษฎีบัณฑิต'};
+const FAC_NAME = {
+  1:'จิตรกรรม ประติมากรรมและภาพพิมพ์', 2:'สถาปัตยกรรมศาสตร์', 3:'โบราณคดี', 4:'มัณฑนศิลป์', 5:'อักษรศาสตร์',
+  6:'ศึกษาศาสตร์', 7:'วิทยาศาสตร์', 8:'เภสัชศาสตร์', 10:'ดุริยางคศาสตร์', 11:'สัตวศาสตร์และเทคโนโลยีการเกษตร',
+  12:'วิทยาการจัดการ', 13:'เทคโนโลยีสารสนเทศและการสื่อสาร', 14:'สหเวชศาสตร์',
+  61:'จิตรกรรมประติมากรรมและภาพพิมพ์ และคณะศึกษาศาสตร์', 69:'วิศวกรรมศาสตร์และเทคโนโลยีอุตสาหกรรม',
+  88:'ปวช.', 90:'วิทยาลัยนานาชาติ', 99:'ทดสอบ'};
+const levelLbl = c => LEVEL_NAME[c] ? `${c} · ${LEVEL_NAME[c]}` : c;
+const facLbl = c => FAC_NAME[c] ? `${c} · ${FAC_NAME[c]}` : c;
+const STORE_KEY = 'fee-check:selected-fees';
+const TYPE_LABEL = {debt:'ยอดหนี้อย่างเดียว', ref:'ยอดคืนอย่างเดียว', bal:'Balance ได้', mix:'มีหนี้+คืน ต่าง FEEID'};
+
+let RAW = [];            // line items
+let FEES = [];           // [{id,name,count}]
+let selFees = new Set();
+let GROUPS = [];         // per student-year-sem
+let VIEW = [];           // filtered groups
+let state = {type:'all', page:0, sort:'key', dir:1};
+const PAGE = 100;
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => showTab(b.dataset.t));
+function showTab(t){
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  document.querySelectorAll('main > section').forEach(s => s.classList.toggle('hidden', s.id !== 't-' + t));
+  if (t === 'report') recompute();
+  if (t === 'scholar') renderScholar();
+  if (t === 'dash') renderDash();
+}
+
+/* ---------- import ---------- */
+const drop = $('#drop'), fileIn = $('#file');
+drop.onclick = () => fileIn.click();
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]); };
+fileIn.onchange = () => fileIn.files[0] && readFile(fileIn.files[0]);
+
+function readFile(f){
+  $('#loading').classList.remove('hidden');
+  const r = new FileReader();
+  r.onload = e => setTimeout(() => {
+    try {
+      const wb = XLSX.read(e.target.result, {type:'array', dense:true});
+      loadWorkbook(wb, f.name);
+    } catch(err) { alert('อ่านไฟล์ไม่สำเร็จ: ' + err.message); }
+    $('#loading').classList.add('hidden');
+  }, 30);
+  r.readAsArrayBuffer(f);
+}
+
+function loadWorkbook(wb, name){
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(ws, {defval:'', raw:true});
+  const need = ['ACADYEAR','SEMESTER','STUDENTCODE','FEEID','BALANCE'];
+  const miss = need.filter(k => !(rows[0] && k in rows[0]));
+  if (miss.length) { alert('ไม่พบคอลัมน์: ' + miss.join(', ')); return; }
+  RAW = rows.map(r => ({
+    year: String(r.ACADYEAR), sem: String(r.SEMESTER),
+    level: String(r.LEVELID ?? ''), faculty: String(r.FACULTYID ?? ''),
+    code: String(r.STUDENTCODE).trim(),
+    name: [r.PREFIXNAME, r.STUDENTNAME, r.STUDENTSURNAME].filter(Boolean).join(' ').replace(/^(นาย|นางสาว|นาง) /,'$1'),
+    status: r.STUDENTSTATUSDESC || '',
+    termStatus: r['สถานะรายภาค'] || '',
+    fee: String(r.FEEID), feeName: r.FEEIDNAME || '',
+    AMOUNT: +r.AMOUNT || 0, BALANCE: +r.BALANCE || 0,
+    schId: String(r.SCHOLARID || ''), schName: r.SCHOLARNAME || '',
+    created: r.CREATEDATETIME
+  }));
+  const fm = new Map();
+  RAW.forEach(r => { const f = fm.get(r.fee) || {id:r.fee, name:r.feeName, count:0, sum:0}; f.count++; f.sum += r.BALANCE; fm.set(r.fee, f); });
+  FEES = [...fm.values()].sort((a,b) => (+a.id - +b.id) || a.id.localeCompare(b.id));
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(STORE_KEY)); } catch(e) {}
+  selFees = new Set(saved && saved.length ? saved.filter(id => fm.has(id)) : FEES.map(f => f.id));
+  if (!selFees.size) selFees = new Set(FEES.map(f => f.id));
+
+  fillYearSem();
+  renderFees();
+  $('#fileMeta').textContent = `${name} · ${RAW.length.toLocaleString()} รายการ · ${new Set(RAW.map(r=>r.code)).size.toLocaleString()} คน`;
+  document.querySelectorAll('#tabs button').forEach(b => b.disabled = false);
+  showTab('dash');
+}
+
+function fillYearSem(){
+  const years = [...new Set(RAW.map(r => r.year))].sort().reverse();
+  const sems = [...new Set(RAW.map(r => r.sem))].sort();
+  const yo = '<option value="">ทุกปี</option>' + years.map(y => `<option>${y}</option>`).join('');
+  const so = '<option value="">ทุกภาค</option>' + sems.map(s => `<option>${s}</option>`).join('');
+  $('#fYear').innerHTML = $('#sYear').innerHTML = $('#dYear').innerHTML = yo;
+  $('#fSem').innerHTML = $('#sSem').innerHTML = $('#dSem').innerHTML = so;
+  const opts = (k, all, lbl) => `<option value="">${all}</option>` +
+    [...new Set(RAW.map(r => r[k]))].sort(numCmp).map(v => `<option value="${esc(v)}">${esc(lbl(v))}</option>`).join('');
+  $('#fLevel').innerHTML = $('#sLevel').innerHTML = $('#dLevel').innerHTML = opts('level', 'ทุกระดับ', levelLbl);
+  $('#fFaculty').innerHTML = $('#sFaculty').innerHTML = $('#dFaculty').innerHTML = opts('faculty', 'ทุกคณะ', facLbl);
+  const sch = new Map(); RAW.forEach(r => sch.set(r.schId, r.schName));
+  $('#fScholar').innerHTML = '<option value="*">ทุกประเภท</option>' +
+    [...sch].sort((a,b) => (a[0]===''?-1:b[0]===''?1:a[1].localeCompare(b[1],'th')))
+      .map(([id,n]) => `<option value="${esc(id)}">${id ? esc(id + ' · ' + n) : NO_SCHOLAR}</option>`).join('');
+}
+
+/* ---------- fee selection ---------- */
+// User-defined FEEID groups: {list:[{id,name}], map:{FEEID: groupId}}; '' = ungrouped
+const GROUP_KEY = 'fee-check:fee-groups';
+let FEE_GROUPS = {list:[], map:{}};
+try { const g = JSON.parse(localStorage.getItem(GROUP_KEY)); if (g && Array.isArray(g.list)) FEE_GROUPS = {list:g.list, map:g.map || {}}; } catch(e) {}
+function saveGroups(){ try { localStorage.setItem(GROUP_KEY, JSON.stringify(FEE_GROUPS)); } catch(e) {} renderFees(); }
+const grpOf = id => FEE_GROUPS.list.some(g => g.id === FEE_GROUPS.map[id]) ? FEE_GROUPS.map[id] : '';
+const grpFees = gid => FEES.filter(f => grpOf(f.id) === gid).map(f => f.id);
+const shownFees = () => { const q = $('#feeSearch').value.trim().toLowerCase();
+  return FEES.filter(f => !q || (f.id + ' ' + f.name).toLowerCase().includes(q)); };
+
+function renderFees(){
+  const q = $('#feeSearch').value.trim(), shown = shownFees();
+  const sections = [...FEE_GROUPS.list, {id:'', name:'ยังไม่จัดกลุ่ม'}];
+  const opts = gid => '<option value="">— ไม่จัดกลุ่ม —</option>' +
+    FEE_GROUPS.list.map(g => `<option value="${esc(g.id)}" ${g.id===gid?'selected':''}>${esc(g.name)}</option>`).join('');
+  const html = sections.map(g => {
+    const all = grpFees(g.id), rows = shown.filter(f => grpOf(f.id) === g.id);
+    if (!rows.length && (q || !g.id)) return '';
+    const n = all.filter(id => selFees.has(id)).length;
+    return `<div class="grp"><div class="grp-hd">
+      <label><input type="checkbox" data-g="${esc(g.id)}" ${all.length && n===all.length?'checked':''} ${n && n<all.length?'data-mixed="1"':''} ${all.length?'':'disabled'}><b>${esc(g.name)}</b></label>
+      <span class="muted" style="font-size:13px">เลือก ${n} จาก ${all.length}</span>
+      <span class="grp-act">${all.length ? `<button class="btn sm" data-only="${esc(g.id)}">เลือกเฉพาะกลุ่มนี้</button>` : ''}
+        ${g.id ? `<button class="btn sm" data-ren="${esc(g.id)}">เปลี่ยนชื่อ</button><button class="btn sm" data-del="${esc(g.id)}">ลบกลุ่ม</button>` : ''}</span></div>
+      ${rows.length ? `<div class="fees">${rows.map(f => `
+        <label><input type="checkbox" data-id="${esc(f.id)}" ${selFees.has(f.id)?'checked':''}>
+          <span><b>${esc(f.id)}</b> ${esc(f.name)}</span>
+          <span class="cnt">${f.count.toLocaleString()} รายการ</span>
+          <select class="gsel" data-fee="${esc(f.id)}" title="ย้ายไปกลุ่ม">${opts(g.id)}</select></label>`).join('')}</div>`
+        : '<div class="empty">ยังไม่มีรายการในกลุ่มนี้ — เลือกกลุ่มจากช่องท้ายรายการ หรือค้นหาแล้วใช้ "ย้ายรายการที่ค้นเจอ"</div>'}
+    </div>`;
+  }).join('');
+  $('#feeList').innerHTML = html || '<div class="muted" style="text-align:center;padding:20px">ไม่พบรายการ</div>';
+  document.querySelectorAll('#feeList input[data-mixed]').forEach(i => i.indeterminate = true);
+
+  $('#grpChips').innerHTML = sections.map(g => {
+    const all = grpFees(g.id); if (!all.length) return '';
+    const n = all.filter(id => selFees.has(id)).length;
+    return `<button class="chip ${n===all.length?'all':n?'some':''}" data-chip="${esc(g.id)}">${n===all.length?'✓ ':''}${esc(g.name)} · ${n}/${all.length}</button>`;
+  }).join('') || '<span class="muted" style="font-size:13px">ยังไม่มีกลุ่ม — พิมพ์ชื่อแล้วกด "+ สร้างกลุ่ม"</span>';
+  $('#grpMove').innerHTML = `<option value="">ย้ายรายการที่ค้นเจอ (${shown.length}) ไปกลุ่ม…</option>` +
+    FEE_GROUPS.list.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('') + '<option value="__none">ยังไม่จัดกลุ่ม</option>';
+  $('#feeCount').textContent = `เลือกแล้ว ${selFees.size} จาก ${FEES.length} รายการ`;
+}
+function saveFees(){ try { localStorage.setItem(STORE_KEY, JSON.stringify([...selFees])); } catch(e) {} renderFees(); }
+function toggleGroup(gid, on){ grpFees(gid).forEach(id => on ? selFees.add(id) : selFees.delete(id)); saveFees(); }
+$('#feeList').onchange = e => { const t = e.target;
+  if (t.dataset.fee !== undefined) { if (t.value) FEE_GROUPS.map[t.dataset.fee] = t.value; else delete FEE_GROUPS.map[t.dataset.fee]; return saveGroups(); }
+  if (t.dataset.g !== undefined) return toggleGroup(t.dataset.g, t.checked);
+  const id = t.dataset.id; t.checked ? selFees.add(id) : selFees.delete(id); saveFees(); };
+$('#feeList').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.only !== undefined) { selFees = new Set(grpFees(d.only)); saveFees(); return; }
+  const g = FEE_GROUPS.list.find(x => x.id === (d.ren || d.del)); if (!g) return;
+  if (d.ren) { const n = prompt('ชื่อกลุ่มใหม่', g.name); if (n && n.trim()) { g.name = n.trim(); saveGroups(); } }
+  else if (confirm(`ลบกลุ่ม "${g.name}" ?\nรายการในกลุ่มจะย้ายไป "ยังไม่จัดกลุ่ม" (ไม่กระทบการติ๊กเลือก)`)) {
+    FEE_GROUPS.list = FEE_GROUPS.list.filter(x => x !== g);
+    for (const k in FEE_GROUPS.map) if (FEE_GROUPS.map[k] === g.id) delete FEE_GROUPS.map[k];
+    saveGroups(); } };
+$('#grpChips').onclick = e => { const b = e.target.closest('[data-chip]'); if (!b) return;
+  const ids = grpFees(b.dataset.chip); toggleGroup(b.dataset.chip, !ids.every(id => selFees.has(id))); };
+function addGroup(){ const n = $('#grpName').value.trim(); if (!n) return $('#grpName').focus();
+  FEE_GROUPS.list.push({id:'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name:n}); $('#grpName').value = ''; saveGroups(); }
+$('#grpAdd').onclick = addGroup;
+$('#grpName').onkeydown = e => { if (e.key === 'Enter') addGroup(); };
+$('#grpMove').onchange = e => { const v = e.target.value; if (!v) return;
+  shownFees().forEach(f => { if (v === '__none') delete FEE_GROUPS.map[f.id]; else FEE_GROUPS.map[f.id] = v; });
+  saveGroups(); };
+$('#feeSearch').oninput = renderFees;
+$('#feeAll').onclick = () => { selFees = new Set(FEES.map(f => f.id)); saveFees(); };
+$('#feeNone').onclick = () => { selFees.clear(); saveFees(); };
+$('#feeVisible').onclick = () => { selFees = new Set(shownFees().map(f => f.id)); saveFees(); };
+$('#feeGo').onclick = () => showTab('dash');
+
+/* ---------- grouping ---------- */
+function buildGroups(){
+  const field = $('#fField').value;
+  const m = new Map();
+  for (const r of RAW) {
+    if (!selFees.has(r.fee)) continue;
+    const k = r.code + '|' + r.year + '|' + r.sem;
+    let g = m.get(k);
+    if (!g) m.set(k, g = {key:k, code:r.code, name:r.name, year:r.year, sem:r.sem, status:r.status,
+                          level:r.level, faculty:r.faculty,
+                          debt:0, ref:0, items:[], sch:new Map(), byFee:new Map()});
+    const v = r[field];
+    const f = g.byFee.get(r.fee) || {pos:0, neg:0};
+    if (v > 0) { g.debt += v; f.pos += v; } else { g.ref += -v; f.neg += -v; }
+    g.byFee.set(r.fee, f);
+    g.items.push(r);
+    g.sch.set(r.schId, r.schName);
+  }
+  GROUPS = [...m.values()].map(g => {
+    g.debt = Math.round(g.debt*100)/100; g.ref = Math.round(g.ref*100)/100;
+    g.net = Math.round((g.debt - g.ref)*100)/100;
+    // Balance only counts when the same FEEID has both a debt and a refund in this year-term
+  g.balFees = new Set(); g.offset = 0;
+  for (const [fee, f] of g.byFee) if (f.pos > 0 && f.neg > 0) { g.balFees.add(fee); g.offset += Math.min(f.pos, f.neg); }
+  g.offset = Math.round(g.offset*100)/100;
+  g.type = g.balFees.size ? 'bal' : g.debt > 0 && g.ref > 0 ? 'mix' : g.debt > 0 ? 'debt' : 'ref';
+    g.schIds = [...g.sch.keys()];
+    g.schText = [...g.sch].filter(([id]) => id).map(([id,n]) => id + ' · ' + n).join(', ') || NO_SCHOLAR;
+    return g;
+  });
+}
+
+function recompute(){ buildGroups(); state.page = 0; applyFilter(); }
+
+function applyFilter(){
+  const y = $('#fYear').value, s = $('#fSem').value, sc = $('#fScholar').value;
+  const lv = $('#fLevel').value, fa = $('#fFaculty').value;
+  const q = $('#fSearch').value.trim().toLowerCase();
+  const base = GROUPS.filter(g =>
+    (!y || g.year === y) && (!s || g.sem === s) &&
+    (!lv || g.level === lv) && (!fa || g.faculty === fa) &&
+    (sc === '*' || g.schIds.includes(sc)) &&
+    (!q || (g.code + ' ' + g.name).toLowerCase().includes(q)));
+  $('#stats').innerHTML = renderStats(base);
+  VIEW = state.type === 'all' ? base : base.filter(g => g.type === state.type);
+  sortView();
+  renderTable();
+}
+
+function renderStats(base){
+  const agg = t => { const a = base.filter(g => t === 'all' || g.type === t);
+    return {n:a.length, people:new Set(a.map(g=>g.code)).size,
+            debt:a.reduce((x,g)=>x+g.debt,0), ref:a.reduce((x,g)=>x+g.ref,0)}; };
+  const all = agg('all'), d = agg('debt'), r = agg('ref'), b = agg('bal'), x = agg('mix');
+  const off = base.filter(g => g.type === 'bal').reduce((s,g) => s + g.offset, 0);
+  return `
+    <div class="stat debt"><div class="k">ยอดหนี้รวม (บาท)</div><div class="v">${fmt(all.debt)}</div><div class="s">${all.n.toLocaleString()} รายการ (คน×เทอม) · ${all.people.toLocaleString()} คน</div></div>
+    <div class="stat ref"><div class="k">ยอดเงินคืนรวม (บาท)</div><div class="v">${fmtRef(all.ref)}</div><div class="s">สุทธิ (หนี้ − คืน) ${fmt(all.debt - all.ref)}</div></div>
+    <div class="stat debt"><div class="k">ยอดหนี้อย่างเดียว</div><div class="v">${d.n.toLocaleString()}</div><div class="s">${d.people.toLocaleString()} คน · ${fmt(d.debt)} บาท</div></div>
+    <div class="stat ref"><div class="k">ยอดคืนอย่างเดียว</div><div class="v">${r.n.toLocaleString()}</div><div class="s">${r.people.toLocaleString()} คน · ${fmtRef(r.ref)} บาท</div></div>
+    <div class="stat bal"><div class="k">Balance ได้ (FEEID เดียวกัน)</div><div class="v">${b.n.toLocaleString()}</div><div class="s">${b.people.toLocaleString()} คน · หักกลบได้ ${fmt(off)} บาท</div></div>
+    <div class="stat mix"><div class="k">หนี้+คืน ต่าง FEEID</div><div class="v">${x.n.toLocaleString()}</div><div class="s">${x.people.toLocaleString()} คน · Balance ไม่ได้</div></div>`;
+}
+
+/* ---------- dashboard ---------- */
+const CHARTS = {};
+Chart.defaults.font.family = "'Sarabun', system-ui, sans-serif";
+Chart.defaults.font.size = 13;
+const CSS = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function drawChart(id, cfg){
+  if (CHARTS[id]) CHARTS[id].destroy();
+  CHARTS[id] = new Chart(document.getElementById(id), cfg);
+}
+function baseOpts(horizontal, money){
+  const valAxis = {grid:{color:'#edf3f0'}, border:{display:false},
+    ticks:{color:CSS('--mute'), callback:v => money ? (Math.abs(v) >= 1e6 ? (v/1e6).toLocaleString('th-TH') + ' ล.' : v.toLocaleString('th-TH')) : v.toLocaleString('th-TH')}};
+  const catAxis = {grid:{display:false}, border:{color:CSS('--line')}, ticks:{color:CSS('--ink'), autoSkip:false}};
+  return {
+    responsive:true, maintainAspectRatio:false, indexAxis: horizontal ? 'y' : 'x',
+    interaction:{mode:'index', intersect:false},
+    plugins:{legend:{display:false}, tooltip:{backgroundColor:'#16302a', padding:10, cornerRadius:8,
+      titleFont:{family:'Sarabun', size:13}, bodyFont:{family:'Sarabun', size:13},
+      callbacks:{label:c => ` ${c.dataset.label}: ${money ? fmt(c.raw) + ' บาท' : c.raw.toLocaleString('th-TH')}`}}},
+    scales: horizontal ? {x:valAxis, y:catAxis} : {x:catAxis, y:valAxis},
+    onHover:(e, els) => e.native.target.style.cursor = els.length ? 'pointer' : 'default'
+  };
+}
+const bar = (label, data, color) => ({label, data, backgroundColor:color, hoverBackgroundColor:color,
+  borderRadius:4, borderSkipped:'start', borderWidth:0, maxBarThickness:28, categoryPercentage:.75, barPercentage:.9});
+// Value label at the end of each horizontal bar, so tiny bars stay readable
+const endLabels = {id:'endLabels', afterDatasetsDraw(chart){
+  const {ctx} = chart; ctx.save(); ctx.font = "600 13px 'Sarabun', sans-serif"; ctx.fillStyle = CSS('--ink'); ctx.textBaseline = 'middle';
+  chart.getDatasetMeta(0).data.forEach((el, i) => ctx.fillText(chart.data.datasets[0].data[i].toLocaleString('th-TH'), el.x + 6, el.y));
+  ctx.restore(); }};
+const short = (s, n=34) => s.length > n ? s.slice(0, n-1) + '…' : s;
+
+function goReport(f){
+  $('#fYear').value = f.year ?? $('#dYear').value; $('#fSem').value = $('#dSem').value;
+  $('#fLevel').value = f.level ?? $('#dLevel').value; $('#fFaculty').value = f.faculty ?? $('#dFaculty').value;
+  $('#fScholar').value = '*'; state.type = f.type || 'all';
+  document.querySelectorAll('#fType button').forEach(b => b.classList.toggle('on', b.dataset.v === state.type));
+  showTab('report');
+}
+
+function renderDash(){
+  buildGroups();
+  const y = $('#dYear').value, s = $('#dSem').value, lv = $('#dLevel').value, fa = $('#dFaculty').value;
+  const base = GROUPS.filter(g => (!y || g.year === y) && (!s || g.sem === s) && (!lv || g.level === lv) && (!fa || g.faculty === fa));
+  $('#dStats').innerHTML = renderStats(base);
+  const field = $('#fField').value;
+  const debtC = CSS('--debt'), refC = CSS('--ref');
+
+  const sumBy = key => { const m = new Map();
+    base.forEach(g => { const r = m.get(g[key]) || {debt:0, ref:0}; r.debt += g.debt; r.ref += g.ref; m.set(g[key], r); });
+    return [...m].sort((a,b) => numCmp(a[0], b[0])); };
+
+  const years = sumBy('year');
+  drawChart('cYear', {type:'bar', data:{labels:years.map(r => r[0]),
+    datasets:[bar('ยอดหนี้', years.map(r => r[1].debt), debtC), bar('ยอดเงินคืน', years.map(r => r[1].ref), refC)]},
+    options:{...baseOpts(false, true), onClick:(e, els) => els.length && goReport({year:years[els[0].index][0]})}});
+
+  const types = ['debt','ref','bal','mix'];
+  const tColor = {debt:debtC, ref:refC, bal:CSS('--bal'), mix:CSS('--mix')};
+  const tCount = types.map(t => base.filter(g => g.type === t).length);
+  drawChart('cType', {type:'bar', data:{labels:types.map(t => TYPE_LABEL[t]),
+    datasets:[{...bar('จำนวน', tCount, types.map(t => tColor[t])), maxBarThickness:40}]},
+    plugins:[endLabels],
+    options:{...baseOpts(true, false), layout:{padding:{right:56}}, onClick:(e, els) => els.length && goReport({type:types[els[0].index]})}});
+
+  const levels = sumBy('level');
+  drawChart('cLevel', {type:'bar', data:{labels:levels.map(r => levelLbl(r[0])),
+    datasets:[bar('ยอดหนี้', levels.map(r => r[1].debt), debtC), bar('ยอดเงินคืน', levels.map(r => r[1].ref), refC)]},
+    options:{...baseOpts(true, true), onClick:(e, els) => els.length && goReport({level:levels[els[0].index][0]})}});
+
+  const facs = sumBy('faculty').sort((a,b) => (b[1].debt + b[1].ref) - (a[1].debt + a[1].ref));
+  $('#cFac').parentElement.style.height = Math.max(260, facs.length * 34 + 60) + 'px';
+  drawChart('cFac', {type:'bar', data:{labels:facs.map(r => short(facLbl(r[0]), 44)),
+    datasets:[bar('ยอดหนี้', facs.map(r => r[1].debt), debtC), bar('ยอดเงินคืน', facs.map(r => r[1].ref), refC)]},
+    options:{...baseOpts(true, true), onClick:(e, els) => els.length && goReport({faculty:facs[els[0].index][0]})}});
+
+  const fm = new Map();
+  base.forEach(g => g.items.forEach(i => { const v = i[field]; const r = fm.get(i.fee) || {name:i.feeName, debt:0, ref:0};
+    v > 0 ? r.debt += v : r.ref += -v; fm.set(i.fee, r); }));
+  const top = k => [...fm].filter(r => r[1][k] > 0).sort((a,b) => b[1][k] - a[1][k]).slice(0, 10);
+  const td = top('debt'), tr = top('ref');
+  // Short axis labels; the tooltip title carries the full FEEID name
+  const feeOpts = list => { const o = baseOpts(true, true);
+    o.plugins.tooltip.callbacks.title = c => list[c[0].dataIndex][0] + ' ' + list[c[0].dataIndex][1].name; return o; };
+  drawChart('cFeeDebt', {type:'bar', data:{labels:td.map(r => short(r[0] + ' ' + r[1].name, 22)),
+    datasets:[bar('ยอดหนี้', td.map(r => r[1].debt), debtC)]}, options:feeOpts(td)});
+  drawChart('cFeeRef', {type:'bar', data:{labels:tr.map(r => short(r[0] + ' ' + r[1].name, 22)),
+    datasets:[bar('ยอดเงินคืน', tr.map(r => r[1].ref), refC)]}, options:feeOpts(tr)});
+}
+['#dYear','#dSem','#dLevel','#dFaculty'].forEach(s => $(s).onchange = renderDash);
+
+/* ---------- table ---------- */
+const COLS = [
+  {k:'code', t:'นักศึกษา'}, {k:'year', t:'ปี/ภาค'}, {k:'faculty', t:'คณะ / ระดับ'},
+  {k:'debt', t:'ยอดหนี้', n:1}, {k:'ref', t:'ยอดเงินคืน', n:1}, {k:'net', t:'สุทธิ', n:1}, {k:'offset', t:'หักกลบได้', n:1},
+  {k:'type', t:'สถานะ'}, {k:'schText', t:'ประเภททุน'}, {k:'status', t:'สถานะ นศ.'}
+];
+function sortView(){
+  const k = state.sort, d = state.dir;
+  VIEW.sort(k === 'key'
+    ? (a,b) => b.year.localeCompare(a.year) || a.sem.localeCompare(b.sem) || a.code.localeCompare(b.code)
+    : k === 'year' ? (a,b) => (numCmp(a.year, b.year) || numCmp(a.sem, b.sem)) * d
+    : (a,b) => (typeof a[k] === 'number' ? a[k] - b[k] : numCmp(a[k], b[k])) * d);
+}
+function renderTable(){
+  $('#tbl thead').innerHTML = '<tr>' + COLS.map(c => `<th class="${c.n?'n':''}" data-k="${c.k}">${c.t}${state.sort===c.k?(state.dir>0?' ▲':' ▼'):''}</th>`).join('') + '</tr>';
+  const pages = Math.max(1, Math.ceil(VIEW.length / PAGE));
+  state.page = Math.min(state.page, pages - 1);
+  const slice = VIEW.slice(state.page*PAGE, state.page*PAGE + PAGE);
+  $('#tbl tbody').innerHTML = slice.length ? slice.map((g,i) => `<tr data-i="${state.page*PAGE+i}">
+    <td class="who"><b>${esc(g.name)}</b><span class="sub">${esc(g.code)}</span></td><td>${g.year}/${g.sem}</td>
+    <td class="org" title="FACULTYID ${esc(g.faculty)} · LEVELID ${esc(g.level)}">${esc(FAC_NAME[g.faculty] || 'คณะ ' + g.faculty)}<span class="sub">${esc(LEVEL_NAME[g.level] || 'ระดับ ' + g.level)}</span></td>
+    <td class="n c-debt">${g.debt ? fmt(g.debt) : '-'}</td><td class="n c-ref">${g.ref ? fmtRef(g.ref) : '-'}</td>
+    <td class="n"><b>${fmt(g.net)}</b></td>
+    <td class="n c-bal">${g.offset ? fmt(g.offset) : '-'}</td>
+    <td><span class="tag ${g.type}">${TYPE_LABEL[g.type]}</span></td>
+    <td class="sch">${esc(g.schText)}</td><td class="st">${esc(g.status)}</td></tr>`).join('')
+    : `<tr><td colspan="${COLS.length}" class="muted" style="text-align:center;padding:30px">ไม่พบข้อมูล</td></tr>`;
+  $('#pager').innerHTML = `${VIEW.length.toLocaleString()} รายการ · หน้า ${state.page+1}/${pages}
+    <button class="btn" ${state.page?'':'disabled'} onclick="state.page--;renderTable()">‹ ก่อนหน้า</button>
+    <button class="btn" ${state.page<pages-1?'':'disabled'} onclick="state.page++;renderTable()">ถัดไป ›</button>`;
+}
+$('#tbl thead').onclick = e => { const k = e.target.dataset.k; if (!k) return;
+  state.dir = state.sort === k ? -state.dir : (COLS.find(c=>c.k===k).n ? -1 : 1); state.sort = k; sortView(); renderTable(); };
+$('#tbl tbody').onclick = e => { const tr = e.target.closest('tr[data-i]'); if (tr) showDetail(VIEW[+tr.dataset.i]); };
+
+function showDetail(g){
+  const field = $('#fField').value;
+  $('#dlgTitle').textContent = `${g.code} ${g.name} — ปี ${g.year} ภาค ${g.sem}`;
+  $('#dlgBody').innerHTML = `
+    <div class="row" style="margin-bottom:12px">
+      <span class="tag ${g.type}">${TYPE_LABEL[g.type]}</span>
+      <span>หนี้ <b class="c-debt">${fmt(g.debt)}</b></span><span>คืน <b class="c-ref">${fmtRef(g.ref)}</b></span><span>สุทธิ <b>${fmt(g.net)}</b></span>
+      <span>หักกลบได้ <b class="c-bal">${fmt(g.offset)}</b></span>
+      <span class="muted">${esc(g.status)}</span>
+    </div>
+    ${g.balFees.size ? `<div class="muted" style="margin-bottom:8px">แถวสีส้ม = FEEID ที่มีทั้งหนี้และคืน หักกลบกันได้ (${[...g.balFees].join(', ')})</div>` : ''}
+    <div class="tbl-wrap"><table><thead><tr><th>FEEID</th><th>รายการ</th><th class="n">AMOUNT</th><th class="n">BALANCE</th><th>ประเภท</th><th>ทุน</th></tr></thead><tbody>
+    ${[...g.items].sort((a,b) => a.fee.localeCompare(b.fee)).map(r => `<tr class="${g.balFees.has(r.fee)?'balrow':''}"><td>${esc(r.fee)}</td><td class="wrap">${esc(r.feeName)}</td>
+      <td class="n">${fmt(r.AMOUNT)}</td><td class="n"><b>${fmt(r.BALANCE)}</b></td>
+      <td>${r[field] > 0 ? '<span class="tag debt">หนี้</span>' : '<span class="tag ref">คืน</span>'}</td>
+      <td class="wrap">${r.schId ? esc(r.schId + ' · ' + r.schName) : NO_SCHOLAR}</td></tr>`).join('')}
+    </tbody></table></div>`;
+  $('#dlg').showModal();
+}
+
+['#fYear','#fSem','#fLevel','#fFaculty','#fScholar'].forEach(s => $(s).onchange = () => { state.page = 0; applyFilter(); });
+$('#fSearch').oninput = () => { state.page = 0; applyFilter(); };
+$('#fField').onchange = recompute;
+$('#fType').onclick = e => { const v = e.target.dataset.v; if (!v) return; state.type = v; state.page = 0;
+  document.querySelectorAll('#fType button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); applyFilter(); };
+
+$('#export').onclick = () => {
+  const sum = VIEW.map(g => ({'รหัสนักศึกษา':g.code, 'ชื่อ-นามสกุล':g.name, 'ปีการศึกษา':+g.year, 'ภาค':+g.sem,
+    'LEVELID':g.level, 'ระดับปริญญา':LEVEL_NAME[g.level] || '', 'FACULTYID':g.faculty, 'คณะวิชา':FAC_NAME[g.faculty] || '',
+    'ยอดหนี้':g.debt, 'ยอดเงินคืน':g.ref ? -g.ref : 0, 'สุทธิ':g.net, 'ยอดหักกลบได้':g.offset, 'FEEID ที่ Balance ได้':[...g.balFees].join(', '), 'สถานะ':TYPE_LABEL[g.type], 'ประเภททุน':g.schText, 'สถานะนักศึกษา':g.status}));
+  const det = VIEW.flatMap(g => g.items.map(r => ({'รหัสนักศึกษา':r.code, 'ชื่อ-นามสกุล':r.name, 'ปีการศึกษา':+r.year, 'ภาค':+r.sem,
+    'LEVELID':r.level, 'ระดับปริญญา':LEVEL_NAME[r.level] || '', 'FACULTYID':r.faculty, 'คณะวิชา':FAC_NAME[r.faculty] || '',
+    'FEEID':r.fee, 'รายการ':r.feeName, 'AMOUNT':r.AMOUNT, 'BALANCE':r.BALANCE, 'สถานะกลุ่ม':TYPE_LABEL[g.type],
+    'FEEID นี้ Balance ได้':g.balFees.has(r.fee) ? 'ใช่' : '',
+    'SCHOLARID':r.schId, 'SCHOLARNAME':r.schName})));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sum), 'สรุปต่อคน-เทอม');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(det), 'รายละเอียด');
+  const tag = state.type === 'all' ? 'ทั้งหมด' : TYPE_LABEL[state.type];
+  XLSX.writeFile(wb, `รายงานตรวจสอบเงิน_${tag}_${$('#fYear').value || 'ทุกปี'}-${$('#fSem').value || 'ทุกภาค'}.xlsx`);
+};
+
+/* ---------- scholarship view ---------- */
+function renderScholar(){
+  buildGroups();
+  const y = $('#sYear').value, s = $('#sSem').value, lv = $('#sLevel').value, fa = $('#sFaculty').value;
+  const m = new Map();
+  for (const g of GROUPS) {
+    if ((y && g.year !== y) || (s && g.sem !== s) || (lv && g.level !== lv) || (fa && g.faculty !== fa)) continue;
+    for (const [id, n] of g.sch) {
+      const r = m.get(id) || {id, name: id ? n : NO_SCHOLAR, people:new Set(), debt:0, ref:0, bal:0, d:0, rf:0, mx:0};
+      r.people.add(g.code);
+      g.items.filter(i => i.schId === id).forEach(i => { const v = i[$('#fField').value]; v > 0 ? r.debt += v : r.ref += -v; });
+      if (g.type === 'bal') r.bal++; else if (g.type === 'debt') r.d++; else if (g.type === 'ref') r.rf++; else r.mx++;
+      m.set(id, r);
+    }
+  }
+  const rows = [...m.values()].sort((a,b) => b.people.size - a.people.size);
+  $('#stbl thead').innerHTML = '<tr><th>SCHOLARID</th><th>SCHOLARNAME</th><th class="n">จำนวนคน</th><th class="n">หนี้อย่างเดียว</th><th class="n">คืนอย่างเดียว</th><th class="n">Balance ได้</th><th class="n">หนี้+คืน ต่าง FEEID</th><th class="n">ยอดหนี้</th><th class="n">ยอดเงินคืน</th></tr>';
+  $('#stbl tbody').innerHTML = rows.map(r => `<tr data-id="${esc(r.id)}"><td>${esc(r.id || '-')}</td><td class="wrap">${esc(r.name)}</td>
+    <td class="n"><b>${r.people.size.toLocaleString()}</b></td><td class="n">${r.d.toLocaleString()}</td><td class="n">${r.rf.toLocaleString()}</td>
+    <td class="n c-bal">${r.bal.toLocaleString()}</td><td class="n">${r.mx.toLocaleString()}</td><td class="n c-debt">${fmt(r.debt)}</td><td class="n c-ref">${fmtRef(r.ref)}</td></tr>`).join('')
+    || '<tr><td colspan="9" class="muted" style="text-align:center;padding:30px">ไม่พบข้อมูล</td></tr>';
+}
+['#sYear','#sSem','#sLevel','#sFaculty'].forEach(s => $(s).onchange = renderScholar);
+$('#stbl tbody').onclick = e => { const tr = e.target.closest('tr[data-id]'); if (!tr) return;
+  $('#fYear').value = $('#sYear').value; $('#fSem').value = $('#sSem').value; $('#fScholar').value = tr.dataset.id;
+  $('#fLevel').value = $('#sLevel').value; $('#fFaculty').value = $('#sFaculty').value;
+  showTab('report'); };
+</script>
+</body>
+</html>

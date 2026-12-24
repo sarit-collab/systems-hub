@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ตรวจสอบผู้คาดว่าจะสำเร็จการศึกษา</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#f4f2ef;--card:#ffffff;--ink:#1f1a17;--ink2:#4a423d;--mute:#857a73;--line:#e8e2dc;--line2:#f1ece7;
+  --pri:#8a1c2b;--pri-ink:#fff;--pri-soft:#f8eaec;--pri-line:#ecc9ce;
+  --ok:#1e7a4f;--ok-soft:#e6f4ec;--warn:#a85d00;--warn-soft:#fff3e0;--blue:#2457c5;--blue-soft:#e8effc;--red:#b42318;--red-soft:#fdecea;
+  --head:#faf8f6;--zebra:#fcfbfa;--hover:#fff6e8;
+  --shadow:0 1px 2px rgba(40,20,10,.05),0 4px 16px rgba(40,20,10,.05);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#171413;--card:#211d1b;--ink:#f1ebe6;--ink2:#cfc5be;--mute:#9b8f87;--line:#352f2c;--line2:#2a2522;
+  --pri:#e0727f;--pri-ink:#1a0f10;--pri-soft:#3a2226;--pri-line:#5a3238;
+  --ok:#5cc690;--ok-soft:#1d3328;--warn:#f0a94a;--warn-soft:#3a2c17;--blue:#8fb0f5;--blue-soft:#1f2a40;--red:#f08a80;--red-soft:#3d2220;
+  --head:#262220;--zebra:#1e1a18;--hover:#2f2820;--shadow:none;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#171413;--card:#211d1b;--ink:#f1ebe6;--ink2:#cfc5be;--mute:#9b8f87;--line:#352f2c;--line2:#2a2522;
+  --pri:#e0727f;--pri-ink:#1a0f10;--pri-soft:#3a2226;--pri-line:#5a3238;
+  --ok:#5cc690;--ok-soft:#1d3328;--warn:#f0a94a;--warn-soft:#3a2c17;--blue:#8fb0f5;--blue-soft:#1f2a40;--red:#f08a80;--red-soft:#3d2220;
+  --head:#262220;--zebra:#1e1a18;--hover:#2f2820;--shadow:none;color-scheme:dark}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "IBM Plex Sans Thai",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.num,td.n,.kn{font-variant-numeric:tabular-nums}
+.hide{display:none!important}
+svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* top bar */
+.top{background:linear-gradient(120deg,#6e1421,#8a1c2b 55%,#a33a3f);color:#fff}
+.top-in{max-width:1440px;margin:0 auto;padding:18px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.14);display:grid;place-items:center}
+.logo svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:1.8}
+.top h1{margin:0;font-size:20px;font-weight:600;letter-spacing:.1px}
+.top p{margin:0;font-size:13px;opacity:.8}
+.badge-safe{margin-left:auto;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);padding:5px 12px;border-radius:999px;font-size:12.5px}
+.badge-safe svg{width:15px;height:15px}
+
+main{max-width:1440px;margin:0 auto;padding:22px 24px 64px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.pad{padding:20px 22px}
+.sec-h{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+.sec-h .step{width:26px;height:26px;border-radius:50%;background:var(--pri);color:var(--pri-ink);display:grid;place-items:center;font-size:13px;font-weight:600}
+.sec-h h2{margin:0;font-size:16px;font-weight:600}
+.sec-h .sub{color:var(--mute);font-size:13px;margin-left:auto}
+
+/* setup */
+.setup{display:grid;grid-template-columns:1.25fr 1fr;gap:18px}
+@media (max-width:980px){.setup{grid-template-columns:1fr}}
+.files{display:grid;gap:10px}
+.drop{display:flex;align-items:center;gap:14px;padding:12px 14px;border:1.5px dashed var(--line);border-radius:12px;cursor:pointer;transition:border-color .15s,background .15s;background:var(--card)}
+.drop:hover,.drop.over{border-color:var(--pri);background:var(--pri-soft)}
+.drop:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.fi{width:46px;height:46px;border-radius:11px;background:var(--line2);color:var(--ink2);display:grid;place-items:center;font-weight:700;font-size:12.5px;flex:none;letter-spacing:.3px}
+.fb{min-width:0;flex:1}
+.fb b{display:block;font-weight:600;font-size:14.5px}
+.st{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.req{font-size:11.5px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--mute);flex:none}
+.req.must{border-color:var(--pri-line);color:var(--pri);background:var(--pri-soft)}
+.drop.done{border-style:solid;border-color:color-mix(in srgb,var(--ok) 45%,transparent);background:var(--ok-soft)}
+.drop.done .fi{background:var(--ok);color:#fff}
+.drop.done .st{color:var(--ok);font-weight:500}
+.drop.loading .fi{animation:pulse 1s infinite}
+.drop.err{border-color:var(--red);background:var(--red-soft)}
+@keyframes pulse{50%{opacity:.4}}
+.hint{font-size:12.5px;color:var(--mute);margin:12px 2px 0;display:flex;gap:6px;align-items:center}
+
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fields .full{grid-column:1/-1}
+label.f{display:flex;flex-direction:column;font-size:12.5px;color:var(--mute);gap:5px;font-weight:500}
+input[type=number],select,input[type=search],input[type=text]{font:inherit;font-size:14.5px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:100%;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft)}
+button{font:inherit;font-weight:600;cursor:pointer;border-radius:10px;transition:filter .15s,background .15s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;border:1px solid var(--pri);background:var(--pri);color:var(--pri-ink)}
+.btn:hover{filter:brightness(1.08)}
+.btn.big{width:100%;padding:13px 18px;font-size:15.5px;margin-top:16px}
+.btn.ghost{background:var(--card);color:var(--pri);border-color:var(--pri-line)}
+.btn.ghost:hover{background:var(--pri-soft);filter:none}
+.btn.sm{padding:7px 13px;font-size:13.5px}
+button:disabled{opacity:.4;cursor:not-allowed;filter:none!important}
+details.adv{margin-top:14px;border:1px solid var(--line);border-radius:12px;background:var(--head)}
+details.adv>summary{cursor:pointer;padding:11px 14px;font-size:13.5px;font-weight:500;color:var(--ink2);list-style:none;display:flex;align-items:center;gap:8px}
+details.adv>summary::-webkit-details-marker{display:none}
+details.adv>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .2s}
+details.adv[open]>summary::after{transform:rotate(-135deg)}
+details.adv .in{padding:2px 14px 14px}
+.lbl{font-size:12.5px;color:var(--mute);font-weight:500;margin:10px 0 7px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px;background:var(--card);cursor:pointer;user-select:none}
+.chip:has(input:checked){border-color:var(--pri-line);background:var(--pri-soft)}
+.chip input{margin:0;accent-color:var(--pri)}
+.chip .c{color:var(--mute);font-size:12px}
+.note{font-size:12.5px;margin-top:8px}
+.warn{color:var(--warn)}
+.rules{display:grid;gap:8px;font-size:13.5px;color:var(--ink2)}
+.rules div{display:flex;gap:10px;align-items:flex-start}
+.rules .tag{flex:none;margin-top:2px}
+
+/* collapsed setup bar */
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px}
+.bar .pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 11px;border-radius:999px;background:var(--line2);color:var(--ink2)}
+.bar .pill.ok::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.bar .pill.term{background:var(--pri-soft);color:var(--pri);font-weight:600}
+.bar .btn{margin-left:auto}
+
+/* KPI */
+.kpi-wrap{display:grid;grid-template-columns:minmax(260px,1fr) 2.2fr;gap:16px;margin:18px 0}
+@media (max-width:980px){.kpi-wrap{grid-template-columns:1fr}}
+.hero{padding:22px 24px;background:linear-gradient(135deg,var(--pri),color-mix(in srgb,var(--pri) 75%,#000));color:var(--pri-ink);border:none;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+.hero .l{font-size:14px;opacity:.9}
+.hero .kn{font-size:52px;font-weight:700;line-height:1.05;letter-spacing:-1px}
+.hero .s{font-size:13px;opacity:.85}
+.hero .split{display:flex;gap:18px;font-size:13px;border-top:1px solid rgba(255,255,255,.22);padding-top:10px}
+.hero .split b{display:block;font-size:18px}
+.flow{padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:760px){.steps{grid-template-columns:repeat(2,1fr)}}
+.stp{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card);position:relative;cursor:default}
+.stp.click{cursor:pointer}.stp.click:hover{border-color:var(--pri-line);background:var(--pri-soft)}
+.stp .l{font-size:12.5px;color:var(--mute)}
+.stp .kn{font-size:26px;font-weight:700;line-height:1.2}
+.stp .s{font-size:12px;color:var(--mute)}
+.stp.g .kn{color:var(--ok)}.stp.w .kn{color:var(--warn)}
+.meter{height:10px;border-radius:999px;background:var(--line2);overflow:hidden;display:flex}
+.meter i{display:block;height:100%}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+/* results */
+.res-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 16px 0}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;background:var(--line2);padding:4px;border-radius:12px}
+.tab{padding:7px 13px;cursor:pointer;border-radius:9px;color:var(--ink2);font-weight:500;font-size:14px;display:inline-flex;align-items:center;gap:7px;user-select:none}
+.tab:hover{background:color-mix(in srgb,var(--card) 60%,transparent)}
+.tab.on{background:var(--card);color:var(--pri);box-shadow:0 1px 3px rgba(0,0,0,.08);font-weight:600}
+.tab .ct{font-size:11.5px;padding:0 7px;border-radius:999px;background:var(--line);color:var(--ink2);font-weight:600}
+.tab.on .ct{background:var(--pri-soft);color:var(--pri)}
+.res-h #export{margin-left:auto}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;padding:14px 16px 0}
+.tools label.f{min-width:150px}
+.tools label.f.q{flex:1;min-width:200px}
+.count{font-size:13px;color:var(--mute);padding:10px 18px 0}
+.tw{overflow:auto;max-height:68vh;margin:12px 16px 16px;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line2);text-align:left;white-space:nowrap}
+th{background:var(--head);position:sticky;top:0;z-index:1;font-weight:600;font-size:12.5px;color:var(--ink2);border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right}
+tbody tr:nth-child(even) td{background:var(--zebra)}
+tbody tr:hover td{background:var(--hover)}
+tr.lv td{background:var(--pri-soft)!important;font-weight:600;color:var(--pri);border-top:1px solid var(--pri-line)}
+tr.tot td{background:var(--head)!important;font-weight:700;border-top:2px solid var(--line)}
+tr.clk{cursor:pointer}
+td.hl{background:color-mix(in srgb,var(--pri-soft) 55%,transparent)!important;color:var(--pri);font-weight:700}
+tr.lv td.hl,tr.tot td.hl{background:color-mix(in srgb,var(--pri-soft) 100%,transparent)!important}
+td.w{color:var(--warn)}
+.fc{display:inline-grid;place-items:center;min-width:26px;height:20px;padding:0 5px;border-radius:6px;background:var(--line2);color:var(--ink2);font-size:11.5px;font-weight:600;margin-right:9px}
+.go{color:var(--mute);font-size:12px;margin-left:6px;opacity:0}
+tr.clk:hover .go{opacity:1}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600}
+.tag.reg{background:var(--ok-soft);color:var(--ok)}.tag.unreg{background:var(--warn-soft);color:var(--warn)}
+.tag.end{background:var(--blue-soft);color:var(--blue)}.tag.over{background:var(--red-soft);color:var(--red)}.tag.grad{background:var(--ok-soft);color:var(--ok)}
+.empty{padding:40px 20px;text-align:center;color:var(--mute)}
+
+/* survey */
+.svtools{padding:14px 16px 0}
+.svtools .row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.svtools label.f{width:190px}
+.alert{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-radius:10px;font-size:13.5px;margin-top:12px;background:var(--line2);color:var(--ink2)}
+.alert.w{background:var(--warn-soft);color:var(--warn)}
+table.sv th{position:static;text-align:center;border:1px solid var(--line);white-space:normal;min-width:46px;vertical-align:middle}
+table.sv thead{position:sticky;top:0;z-index:2}
+table.sv td{border-right:1px solid var(--line2)}
+table.sv td.z{color:color-mix(in srgb,var(--mute) 55%,transparent)}
+table.sv th.grp{background:color-mix(in srgb,var(--pri-soft) 70%,var(--head))}
+#campusTbl input{padding:6px 10px;font-size:13.5px}
+#campusTbl td.chk input{border-color:var(--warn);background:var(--warn-soft)}
+#campusTbl th{position:static}
+
+/* multi-select */
+div.f{display:flex;flex-direction:column;font-size:12.5px;color:var(--mute);gap:5px;font-weight:500}
+.svtools div.f{width:190px}
+.tools div.f{min-width:170px}
+.ms{position:relative}
+.ms-btn{width:100%;display:flex;align-items:center;gap:8px;font:inherit;font-size:14.5px;font-weight:400;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);text-align:left}
+.ms-btn:focus-visible,.ms.open .ms-btn{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft)}
+.ms-btn .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ms-btn .n{font-size:11.5px;font-weight:600;padding:0 7px;border-radius:999px;background:var(--pri);color:var(--pri-ink)}
+.ms-btn svg{width:14px;height:14px;stroke:var(--mute);fill:none;stroke-width:2;flex:none;transition:transform .15s}
+.ms.open .ms-btn svg{transform:rotate(180deg)}
+.ms-pop{position:absolute;z-index:20;top:calc(100% + 6px);left:0;min-width:100%;width:max-content;max-width:min(420px,90vw);background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:6px}
+.ms-act{display:flex;gap:6px;padding:4px 4px 8px;border-bottom:1px solid var(--line2);margin-bottom:4px}
+.ms-act button{font-size:12.5px;font-weight:500;padding:4px 10px;border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:8px}
+.ms-act button:hover{border-color:var(--pri-line);color:var(--pri)}
+.ms-list{max-height:300px;overflow-y:auto;overflow-x:hidden}
+.ms-list label{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:8px;cursor:pointer;color:var(--ink);font-size:14px;font-weight:400;white-space:normal;line-height:1.35}
+.ms-list input,.ms-list .fc{flex:none}
+.ms-list label:hover{background:var(--hover)}
+.ms-list input{accent-color:var(--pri);margin:0;width:16px;height:16px}
+.ms-list .fc{margin-right:0}
+.ms-empty{padding:10px;color:var(--mute);font-size:13px}
+
+footer{max-width:1440px;margin:0 auto;padding:0 24px 30px;color:var(--mute);font-size:12.5px}
+@media (max-width:640px){
+  .top-in{padding:14px 16px}.badge-safe{margin-left:0}
+  main{padding:16px 16px 48px}.pad{padding:16px}
+  .fields{grid-template-columns:1fr}
+  .hero .kn{font-size:42px}
+  .tw{margin:12px 10px 12px}.tools,.res-h,.svtools{padding-left:10px;padding-right:10px}
+  .res-h #export{margin-left:0;width:100%}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="logo"><svg viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg></div>
+  <div><h1>ระบบตรวจสอบผู้คาดว่าจะสำเร็จการศึกษา</h1><p>แบ่งตามระดับการศึกษา · คณะวิชา · หลักสูตร</p></div>
+  <span class="badge-safe"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>ประมวลผลในเครื่อง ไม่ส่งข้อมูลออก</span>
+</div></header>
+
+<main>
+
+<!-- แถบสรุปหลังประมวลผล -->
+<section class="card bar hide" id="setupBar"></section>
+
+<section class="setup" id="setup">
+  <div class="card pad">
+    <div class="sec-h"><span class="step">1</span><h2>ไฟล์ข้อมูล</h2><span class="sub">ลากทั้ง 4 ไฟล์มาวางพร้อมกันได้</span></div>
+    <div class="files">
+      <div class="drop" data-k="a001" tabindex="0"><div class="fi">A001</div><div class="fb"><b>สถานะนักศึกษาปัจจุบัน</b><div class="st">คลิกหรือลากไฟล์มาวาง</div></div><span class="req must">จำเป็น</span><input type="file" accept=".xlsx,.xls,.csv" hidden></div>
+      <div class="drop" data-k="temp" tabindex="0"><div class="fi">Temp</div><div class="fb"><b>ข้อมูลหลักสูตร (ปีปกติ)</b><div class="st">คลิกหรือลากไฟล์มาวาง</div></div><span class="req must">จำเป็น</span><input type="file" accept=".xlsx,.xls,.csv" hidden></div>
+      <div class="drop" data-k="r30" tabindex="0"><div class="fi">R30</div><div class="fb"><b>การลงทะเบียนเรียน</b><div class="st">คลิกหรือลากไฟล์มาวาง</div></div><span class="req">ไม่บังคับ</span><input type="file" accept=".xlsx,.xls,.csv" hidden></div>
+      <div class="drop" data-k="a097" tabindex="0"><div class="fi">A097</div><div class="fb"><b>ผู้สำเร็จการศึกษา</b><div class="st">คลิกหรือลากไฟล์มาวาง</div></div><span class="req">ไม่บังคับ</span><input type="file" accept=".xlsx,.xls,.csv" hidden></div>
+    </div>
+    <div class="hint"><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>ระบบจับคู่ไฟล์จากชื่อ (A001 / Temp / R30 / A097) ให้อัตโนมัติ</div>
+  </div>
+
+  <div class="card pad">
+    <div class="sec-h"><span class="step">2</span><h2>เงื่อนไข</h2></div>
+    <div class="fields">
+      <label class="f">ปีการศึกษา<input type="number" id="year" value="2569" min="2500" max="2700"></label>
+      <label class="f">ภาคการศึกษา<select id="sem"><option value="1">ภาค 1</option><option value="2" selected>ภาค 2</option><option value="3">ภาค 3 (ฤดูร้อน)</option></select></label>
+      <label class="f full">การลงทะเบียนเรียน (R30)<select id="regMode">
+        <option value="RH" selected>ต้องลงทะเบียนแล้ว (ลงปกติ R + รักษาสภาพ H)</option>
+        <option value="R">ต้องลงทะเบียนแบบลงปกติ (R) เท่านั้น</option>
+        <option value="off">ไม่ใช้เงื่อนไขการลงทะเบียน</option>
+      </select></label>
+      <label class="f full">ผู้สำเร็จการศึกษา (A097) ที่นำมาแสดง<select id="gradScope"><option value="year" selected>ทุกภาคของปีการศึกษาที่เลือก</option><option value="sem">เฉพาะภาคที่เลือก</option><option value="all">ทั้งหมดในไฟล์</option></select></label>
+    </div>
+
+    <details class="adv">
+      <summary><svg class="i" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>ตัวเลือกเพิ่มเติม</summary>
+      <div class="in">
+        <div class="lbl">สถานะนักศึกษา (A001) ที่นำมาคำนวณ</div>
+        <div class="chips" id="statusChips"><span class="note" style="color:var(--mute)">โหลดไฟล์ A001 ก่อน</span></div>
+        <div class="lbl">ใช้เงื่อนไขการลงทะเบียนกับระดับ <span style="font-weight:400">(เลือกให้อัตโนมัติเฉพาะระดับที่ R30 มีข้อมูลครอบคลุม)</span></div>
+        <div class="chips" id="regLvChips"><span class="note" style="color:var(--mute)">โหลดไฟล์ A001 และ R30 ก่อน</span></div>
+      </div>
+    </details>
+    <details class="adv">
+      <summary><svg class="i" viewBox="0 0 24 24"><path d="M4 19.5V5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-1.5Z"/><path d="M8 7h6M8 11h6"/></svg>เกณฑ์การคำนวณ</summary>
+      <div class="in rules">
+        <div>ชั้นปี = ปีการศึกษา − ปีที่เข้า (จากรหัสนักศึกษา) + 1 และปีปกติของหลักสูตรอ่านจากไฟล์ Temp</div>
+        <div><span class="tag end">ครบตามหลักสูตร</span><span>ชั้นปี = ปีปกติ ในภาค 2 ขึ้นไป (เช่น เภสัชฯ 6 ปี → ปี 6 ภาค 2)</span></div>
+        <div><span class="tag over">เกินหลักสูตร</span><span>ชั้นปี &gt; ปีปกติ → สำเร็จได้ทุกภาค รวมภาค 1</span></div>
+        <div><span class="tag reg">ลงทะเบียนแล้ว</span><span>มีชื่อใน R30 ของปี/ภาคที่เลือก → นับเป็น “คาดว่าจะสำเร็จ (สุทธิ)”</span></div>
+        <div><span class="tag grad">สำเร็จแล้ว</span><span>รายชื่อจาก A097 แสดงแยกคอลัมน์</span></div>
+      </div>
+    </details>
+    <div class="note warn" id="regWarn"></div>
+    <button class="btn big" id="run" disabled><svg class="i" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8V4Z"/></svg>ประมวลผล</button>
+    <div class="note" id="runHint" style="color:var(--mute);text-align:center">ต้องมีไฟล์ A001 และ Temp</div>
+  </div>
+</section>
+
+<div id="out" class="hide">
+  <div class="kpi-wrap">
+    <div class="card hero" id="hero"></div>
+    <div class="card flow" id="flow"></div>
+  </div>
+
+  <section class="card">
+    <div class="res-h">
+      <div class="tabs" id="tabs">
+        <div class="tab on" data-t="sum">สรุประดับ / คณะ</div>
+        <div class="tab" data-t="prog">สรุปหลักสูตร <span class="ct" id="ct-prog"></span></div>
+        <div class="tab" data-t="list">รายชื่อคาดว่าจะสำเร็จ <span class="ct" id="ct-list"></span></div>
+        <div class="tab" data-t="grad">สำเร็จแล้ว <span class="ct" id="ct-grad"></span></div>
+        <div class="tab" data-t="nomatch">ไม่พบหลักสูตร <span class="ct" id="ct-nomatch"></span></div>
+        <div class="tab" data-t="survey">แบบสำรวจกรมการจัดหางาน</div>
+      </div>
+      <button class="btn ghost sm" id="export"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>ส่งออก Excel</span></button>
+    </div>
+
+    <div id="svBox" class="svtools hide">
+      <div class="row">
+        <label class="f">ผู้กำลังศึกษา ปีการศึกษา<input type="number" id="svYear" min="2500" max="2700"></label>
+        <label class="f">ผู้สำเร็จการศึกษา ปีการศึกษา<input type="number" id="svGradYear" min="2500" max="2700"></label>
+        <div class="f">ระดับการศึกษา<div class="ms" id="svLv"></div></div>
+        <div class="f" style="width:280px">คณะ<div class="ms" id="svFac"></div></div>
+        <label class="chip"><input type="checkbox" id="svSpecial"> รวมนักศึกษาพิเศษ</label>
+        <label class="chip"><input type="checkbox" id="svSub" checked> แสดงแถวรวมแต่ละระดับ</label>
+      </div>
+      <div id="svNote"></div>
+      <details class="adv">
+        <summary><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>จังหวัด / วิทยาเขตที่ตั้งของแต่ละคณะ <span style="font-weight:400;color:var(--mute)">· แก้ไขได้ ระบบจำค่าไว้ในเบราว์เซอร์นี้</span></summary>
+        <div class="in">
+          <div class="tw" style="max-height:340px;margin:4px 0 10px"><table id="campusTbl"></table></div>
+          <button class="btn ghost sm" id="campusReset">คืนค่าเริ่มต้น</button>
+        </div>
+      </details>
+    </div>
+
+    <div class="tools hide" id="filters">
+      <div class="f">ระดับ<div class="ms" id="fLv"></div></div>
+      <div class="f" style="min-width:280px">คณะ<div class="ms" id="fFac"></div></div>
+      <label class="f">ประเภท<select id="fType"><option value="">ทั้งหมด</option><option value="end">ครบตามหลักสูตร</option><option value="over">เกินหลักสูตร</option></select></label>
+      <label class="f">การลงทะเบียน<select id="fReg"><option value="">ทั้งหมด</option><option value="net">นับเป็นคาดว่าจะสำเร็จ (สุทธิ)</option><option value="R">ลงปกติ (R)</option><option value="H">รักษาสภาพ (H)</option><option value="none">ยังไม่ลงทะเบียน</option></select></label>
+      <label class="f q">ค้นหา<input type="search" id="fQ" placeholder="รหัสนักศึกษา / ชื่อ / หลักสูตร"></label>
+    </div>
+    <div class="count" id="fCount"></div>
+    <div class="tw" id="view"></div>
+  </section>
+</div>
+</main>
+<footer>ข้อมูลทั้งหมดถูกอ่านและคำนวณในเบราว์เซอร์นี้เท่านั้น ปิดหน้าเว็บแล้วข้อมูลจะหายไป</footer>
+
+<script>
+const LV_ORDER=['ปริญญาตรี','ประกาศนียบัตรบัณฑิต','ปริญญามหาบัณฑิต','ประกาศนียบัตรบัณฑิตชั้นสูง','ปริญญาดุษฎีบัณฑิต','ประกาศนียบัตรวิชาชีพ','นักศึกษาพิเศษ'];
+const LV_CODE={'1':'ปริญญาตรี','5':'ประกาศนียบัตรบัณฑิต','6':'ปริญญามหาบัณฑิต','7':'ประกาศนียบัตรบัณฑิตชั้นสูง','8':'ปริญญาดุษฎีบัณฑิต'};
+const FILE_LABEL={a001:'A001',temp:'Temp',r30:'R30',a097:'A097'};
+const raw={a001:null,a097:null,temp:null,r30:null};
+const fileName={};
+let R=null, tab='sum';
+
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const S=v=>v==null?'':String(v).trim();
+const fmt=n=>(+n||0).toLocaleString('th-TH');
+const pct=(a,b)=>b?(a/b*100).toFixed(1)+'%':'0%';
+const esc=s=>S(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const FAC_ORDER=['มหาวิทยาลัยศิลปากร','จิตรกรรม ประติมากรรมและภาพพิมพ์','สถาปัตยกรรมศาสตร์','โบราณคดี','มัณฑนศิลป์','อักษรศาสตร์','ศึกษาศาสตร์','วิทยาศาสตร์','เภสัชศาสตร์','วิศวกรรมศาสตร์และเทคโนโลยีอุตสาหกรรม','ดุริยางคศาสตร์','สัตวศาสตร์และเทคโนโลยีการเกษตร','วิทยาการจัดการ','เทคโนโลยีสารสนเทศและการสื่อสาร','วิทยาลัยนานาชาติ','สหเวชศาสตร์','จิตรกรรมประติมากรรมและภาพพิมพ์ และคณะศึกษาศาสตร์'];
+const facKey=f=>S(f).replace(/^คณะ/,'').replace(/\s+/g,' ').trim();
+const facRank=f=>{const i=FAC_ORDER.indexOf(facKey(f));return i<0?999:i};
+const facCmp=(a,b)=>facRank(a)-facRank(b)||S(a).localeCompare(S(b),'th');
+const facBadge=f=>{const i=facRank(f);return `<span class="fc">${i===0?'–':i===999?'·':String(i).padStart(2,'0')}</span>`};
+const lvRank=l=>{const i=LV_ORDER.indexOf(l);return i<0?99:i};
+const lvName=v=>{v=S(v);const m=v.match(/^(\d+)\s*:\s*(.+)$/);if(m)return m[2].trim();return LV_CODE[v]||v};
+
+function readFile(file){
+  return new Promise((ok,bad)=>{const r=new FileReader();r.onload=e=>{try{
+    const wb=XLSX.read(e.target.result,{type:'array'});
+    const ws=wb.Sheets[wb.SheetNames[0]];
+    ok(XLSX.utils.sheet_to_json(ws,{defval:'',raw:true}));
+  }catch(err){bad(err)}};r.onerror=bad;r.readAsArrayBuffer(file)});
+}
+function guessKey(name){name=name.toUpperCase();if(name.includes('A001'))return'a001';if(name.includes('A097'))return'a097';if(name.includes('TEMP'))return'temp';if(name.includes('R30'))return'r30';return null}
+async function load(k,file){
+  const box=$(`.drop[data-k=${k}]`),st=box.querySelector('.st'),fi=box.querySelector('.fi');
+  st.textContent='กำลังอ่าน '+file.name+' …';box.classList.remove('done','err');box.classList.add('loading');
+  try{raw[k]=await readFile(file);fileName[k]=file.name;
+    st.textContent=`${file.name} · ${fmt(raw[k].length)} แถว`;box.classList.add('done');fi.textContent='✓';
+    if(k==='a001')buildStatusChips();
+    if(k==='a001'||k==='r30')buildRegChips();
+  }catch(e){st.textContent='อ่านไฟล์ไม่ได้: '+e.message;raw[k]=null;box.classList.add('err');fi.textContent=FILE_LABEL[k]}
+  box.classList.remove('loading');
+  const ready=!!(raw.a001&&raw.temp);
+  $('#run').disabled=!ready;
+  $('#runHint').textContent=ready?'พร้อมประมวลผล':'ต้องมีไฟล์ A001 และ Temp';
+}
+$$('.drop').forEach(box=>{
+  const inp=box.querySelector('input');
+  box.onclick=()=>inp.click();
+  box.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click()}};
+  inp.onchange=()=>{if(inp.files[0])load(box.dataset.k,inp.files[0]);inp.value=''};
+  box.ondragover=e=>{e.preventDefault();box.classList.add('over')};
+  box.ondragleave=()=>box.classList.remove('over');
+  box.ondrop=e=>{e.preventDefault();box.classList.remove('over');const fs=[...e.dataTransfer.files];
+    if(fs.length===1&&!guessKey(fs[0].name)){load(box.dataset.k,fs[0]);return}
+    fs.forEach(f=>{const k=guessKey(f.name)||box.dataset.k;load(k,f)})};
+});
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',e=>{if(e.target.closest('.drop'))return;e.preventDefault();[...e.dataTransfer.files].forEach(f=>{const k=guessKey(f.name);if(k)load(k,f)})});
+
+function buildStatusChips(){
+  const c={};raw.a001.forEach(r=>{const k=S(r['รหัสสถานะ'])+' : '+S(r['สถานะ']);c[k]=(c[k]||0)+1});
+  const box=$('#statusChips');box.innerHTML='';
+  Object.keys(c).sort((a,b)=>parseInt(a)-parseInt(b)).forEach(k=>{
+    const lb=document.createElement('label');lb.className='chip';
+    lb.innerHTML=`<input type="checkbox" checked value="${esc(k.split(' : ')[0])}"> ${esc(k.split(' : ').slice(1).join(' : '))} <span class="c">${fmt(c[k])}</span>`;
+    box.appendChild(lb);
+  });
+}
+
+function buildRegChips(){
+  const box=$('#regLvChips');
+  if(!raw.a001||!raw.r30){box.innerHTML='<span class="note" style="color:var(--mute)">โหลดไฟล์ A001 และ R30 ก่อน</span>';return}
+  const ids=new Set(raw.r30.map(r=>S(r['รหัสนักศึกษา'])));
+  const tot={},hit={};
+  raw.a001.forEach(r=>{const lv=S(r['ระดับ']);tot[lv]=(tot[lv]||0)+1;if(ids.has(S(r['รหัสนักศึกษา'])))hit[lv]=(hit[lv]||0)+1});
+  box.innerHTML='';
+  Object.keys(tot).sort((a,b)=>lvRank(a)-lvRank(b)).forEach(lv=>{
+    const h=hit[lv]||0,p=h/tot[lv]*100,on=p>=10;
+    const lb=document.createElement('label');lb.className='chip';
+    lb.innerHTML=`<input type="checkbox" ${on?'checked':''} value="${esc(lv)}"> ${esc(lv)} <span class="c">ใน R30 ${p.toFixed(1)}%</span>`;
+    lb.title=`มีใน R30 ${fmt(h)} จาก ${fmt(tot[lv])} คน`;
+    box.appendChild(lb);
+  });
+  const ys=[...new Set(raw.r30.map(r=>S(r['ปีการศึกษา'])+'/'+S(r['ภาคการศึกษา'])))];
+  box.dataset.terms=ys.join(',');
+  checkRegTerm();
+}
+function checkRegTerm(){
+  const t=$('#regLvChips').dataset.terms;const w=$('#regWarn');
+  if(!raw.r30||!t){w.textContent='';return}
+  const cur=$('#year').value+'/'+$('#sem').value;
+  w.textContent=t.split(',').includes(cur)?'':`⚠ R30 เป็นข้อมูลภาค ${t} แต่เลือก ${cur} — ผลการลงทะเบียนอาจไม่ตรง`;
+}
+
+// ปีที่เข้า (พ.ศ.) จากรหัสนักศึกษา: 9 หลัก = YY..., 8 หลักระดับตรีแบบเก่า = FFYY...
+function entryYear(id,level){
+  id=S(id).replace(/\D/g,'');if(id.length<4)return null;
+  let yy;
+  if(id.length===8&&level==='ปริญญาตรี'&&+id.slice(0,2)<=20||id.length===8&&id.startsWith('90'))yy=+id.slice(2,4);
+  else yy=+id.slice(0,2);
+  return 2500+yy;
+}
+
+function compute(){
+  const Y=+$('#year').value, SEM=+$('#sem').value, scope=$('#gradScope').value;
+  const okStatus=new Set($$('#statusChips input:checked').map(i=>i.value));
+  const prog={};
+  const tplKey=Object.keys(raw.temp[0]||{})[4]; // คอลัมน์ E ของไฟล์ Temp (ชื่อTemplate)
+  const tplOf=r=>{const v=S(r['ชื่อTemplate']??r[tplKey]);return v&&v!=='-'?v:''};
+  raw.temp.forEach(r=>{const c=S(r['รหัส']);if(c)prog[c]={tpl:tplOf(r),normal:parseInt(S(r['ปีปกติ'])),max:parseInt(S(r['ปีสูงสุด'])),name:S(r['ชื่อ']),fac:S(r['คณะ']),lv:lvName(r['ระดับ']),spy:S(r['ภาคการศึกษาต่อปี'])}});
+  const regMode=raw.r30?$('#regMode').value:'off';
+  const regLv=new Set($$('#regLvChips input:checked').map(i=>i.value));
+  const reg={};(raw.r30||[]).forEach(r=>{if(+S(r['ปีการศึกษา'])===Y&&+S(r['ภาคการศึกษา'])===SEM)reg[S(r['รหัสนักศึกษา'])]=S(r['สถานะการลงทะเบียน']).charAt(0).toUpperCase()});
+  const exp=[],noMatch=[],all=[];
+  raw.a001.forEach(r=>{
+    const lv=S(r['ระดับ']),code=S(r['รหัสหลักสูตร']),p=prog[code];
+    const st=S(r['รหัสสถานะ']);
+    const s={sex:S(r['เพศ']),lv,fac:S(r['คณะ']),id:S(r['รหัสนักศึกษา']),pre:S(r['คำนำหน้า']),fn:S(r['ชื่อ']),ln:S(r['นามสกุล']),code,prog:S(r['หลักสูตร']),deg:S(r['ชื่อ-ปริญญา']),st,stName:S(r['สถานะ']),plan:S(r['กลุ่มรายได้'])};
+    s.entry=entryYear(s.id,lv);
+    s.yr=s.entry?Y-s.entry+1:null;
+    s.normal=p&&!isNaN(p.normal)?p.normal:null;
+    s.max=p&&!isNaN(p.max)?p.max:null;
+    s.tpl=p?p.tpl:'';
+    s.inStatus=okStatus.has(st);
+    if(!p||s.normal==null){noMatch.push(s);all.push(s);return}
+    if(s.inStatus&&s.yr!=null){
+      if(s.yr>s.normal)s.type='over';
+      else if(s.yr===s.normal&&SEM>=2)s.type='end';
+    }
+    s.reg=reg[s.id]||'';
+    s.regApply=regMode!=='off'&&regLv.has(lv);
+    s.regOK=regMode==='R'?s.reg==='R':s.reg!=='';
+    s.net=!!s.type&&(!s.regApply||s.regOK);
+    if(s.type)exp.push(s);
+    all.push(s);
+  });
+  let grad=(raw.a097||[]).map(r=>({sex:S(r['เพศ']),lv:lvName(r['ระดับ']),fac:S(r['คณะวิชา']),id:S(r['รหัสนักศึกษา']),pre:S(r['คำนำหน้า']),fn:S(r['ชื่อ']),ln:S(r['นามสกุล']),code:S(r['รหัสหลักสูตร']),prog:S(r['สาขาวิชา']),deg:S(r['DEGREENAME']),gy:+S(r['ปีที่จบการศึกษา']),gs:+S(r['ภาคที่จบการศึกษา']),entry:+S(r['ปีที่เข้า']),gpa:S(r['GPA']),gst:S(r['GRADUATESTATUS']),approve:r['วันที่อนุมัติจบ']}));
+  grad.forEach(g=>{const p=prog[g.code];g.normal=p&&!isNaN(p.normal)?p.normal:null;g.tpl=p?p.tpl:''});
+  const gradAll=grad;
+  if(scope==='year')grad=grad.filter(g=>g.gy===Y);
+  else if(scope==='sem')grad=grad.filter(g=>g.gy===Y&&g.gs===SEM);
+  R={Y,SEM,exp,grad,gradAll,noMatch,all,inScope:all.filter(s=>s.inStatus&&s.normal!=null),regMode,hasReg:!!raw.r30};
+}
+
+function group(keyFn){
+  const m=new Map();
+  const get=(k,base)=>{if(!m.has(k))m.set(k,{...base,cur:0,end:0,over:0,reg:0,unreg:0,net:0,grad:0});return m.get(k)};
+  R.inScope.forEach(s=>{const g=get(keyFn(s),s);g.cur++;if(s.type){g[s.type]++;if(s.reg)g.reg++;else g.unreg++;if(s.net)g.net++}});
+  R.grad.forEach(s=>{get(keyFn(s),s).grad++});
+  return [...m.values()];
+}
+
+function renderBar(){
+  const modeTxt={RH:'ลงทะเบียน R+H',R:'ลงทะเบียน R เท่านั้น',off:'ไม่ใช้เงื่อนไขลงทะเบียน'}[R.regMode];
+  $('#setupBar').innerHTML=`<span class="pill term">ปีการศึกษา ${R.Y} · ภาค ${R.SEM}</span>`+
+    Object.keys(FILE_LABEL).filter(k=>raw[k]).map(k=>`<span class="pill ok" title="${esc(fileName[k])}">${FILE_LABEL[k]} ${fmt(raw[k].length)}</span>`).join('')+
+    `<span class="pill">${modeTxt}</span><button class="btn ghost sm" id="editSetup"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/></svg>ปรับไฟล์ / เงื่อนไข</button>`;
+  $('#editSetup').onclick=()=>{const s=$('#setup');s.classList.toggle('hide');if(!s.classList.contains('hide'))s.scrollIntoView({behavior:'smooth',block:'start'})};
+}
+
+function render(){
+  const e=R.exp,end=e.filter(s=>s.type==='end').length,over=e.length-end;
+  const regd=e.filter(s=>s.reg).length,net=e.filter(s=>s.net).length,unreg=e.length-regd,notCounted=e.length-net;
+  $('#hero').innerHTML=`<div><div class="l">คาดว่าจะสำเร็จการศึกษา (สุทธิ)</div><div class="kn">${fmt(net)}</div><div class="s">ปีการศึกษา ${R.Y} ภาค ${R.SEM} · คน</div></div>
+    <div class="split"><div><b class="num">${fmt(R.grad.length)}</b>สำเร็จแล้ว (A097)</div><div><b class="num">${fmt(net+R.grad.length)}</b>รวมทั้งสิ้น</div></div>`;
+  const w=x=>e.length?(x/e.length*100):0;
+  $('#flow').innerHTML=`<div class="steps">
+      <div class="stp"><div class="l">นักศึกษาที่นำมาคำนวณ</div><div class="kn">${fmt(R.inScope.length)}</div><div class="s">จาก A001 ที่จับคู่หลักสูตรได้</div></div>
+      <div class="stp click" data-go="list" data-reg=""><div class="l">ครบเกณฑ์ชั้นปี</div><div class="kn">${fmt(e.length)}</div><div class="s">ครบ ${fmt(end)} · เกิน ${fmt(over)}</div></div>
+      ${R.hasReg?`<div class="stp g click" data-go="list" data-reg="R_H"><div class="l">ลงทะเบียนแล้ว</div><div class="kn">${fmt(regd)}</div><div class="s">${pct(regd,e.length)} ของผู้ครบเกณฑ์</div></div>
+      <div class="stp w click" data-go="list" data-reg="none"><div class="l">ยังไม่ลงทะเบียน</div><div class="kn">${fmt(unreg)}</div><div class="s">คลิกเพื่อดูรายชื่อ</div></div>`
+      :`<div class="stp click" data-go="grad"><div class="l">สำเร็จแล้ว (A097)</div><div class="kn">${fmt(R.grad.length)}</div></div>
+      <div class="stp w click" data-go="nomatch"><div class="l">ไม่พบหลักสูตรใน Temp</div><div class="kn">${fmt(R.noMatch.length)}</div></div>`}
+    </div>
+    <div class="meter"><i style="width:${w(net)}%;background:var(--pri)"></i>${R.hasReg?`<i style="width:${w(notCounted)}%;background:var(--warn);opacity:.55"></i>`:''}</div>
+    <div class="legend"><span><i style="background:var(--pri)"></i>นับเป็นคาดว่าจะสำเร็จ ${fmt(net)}</span>${R.hasReg?`<span><i style="background:var(--warn);opacity:.55"></i>ไม่นับเพราะยังไม่ลงทะเบียน ${fmt(notCounted)}</span>`:''}
+      <span style="margin-left:auto;cursor:pointer;color:var(--mute)" data-go="nomatch" class="click">ไม่พบหลักสูตรใน Temp ${fmt(R.noMatch.length)} คน ›</span></div>`;
+  $$('#flow .click').forEach(el=>el.onclick=()=>{tab=el.dataset.go;resetFilters();if(el.dataset.reg==='none')$('#fReg').value='none';show();$('#tabs').scrollIntoView({behavior:'smooth',block:'start'})});
+  $('#ct-list').textContent=fmt(e.length);
+  $('#ct-grad').textContent=fmt(R.grad.length);
+  $('#ct-nomatch').textContent=fmt(R.noMatch.length);
+  $('#ct-prog').textContent=fmt(group(s=>s.lv+'|'+s.fac+'|'+s.code).filter(r=>r.end+r.over+r.grad>0).length);
+  renderBar();
+  $('#setup').classList.add('hide');$('#setupBar').classList.remove('hide');
+  $('#out').classList.remove('hide');
+  if(!svTouched){$('#svYear').value=R.Y;$('#svGradYear').value=R.Y-1}
+  fillFilters();show();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+// ===== Multi-select dropdown =====
+// เลือกไม่ครบ = กรองเฉพาะที่เลือก · ไม่เลือกเลยหรือเลือกครบ = ทั้งหมด
+const MS={};
+function msInit(id,onChange,fac){
+  const el=document.getElementById(id);
+  MS[id]={sel:new Set(),opts:[],cb:onChange,fac};
+  el.innerHTML=`<button type="button" class="ms-btn"><span class="t">ทั้งหมด</span><span class="n hide"></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div class="ms-pop hide"><div class="ms-act"><button type="button" data-a="all">เลือกทั้งหมด</button><button type="button" data-a="none">ล้างการเลือก</button></div><div class="ms-list"></div></div>`;
+  const pop=el.querySelector('.ms-pop');
+  el.querySelector('.ms-btn').onclick=e=>{e.stopPropagation();const open=pop.classList.contains('hide');msCloseAll();if(open){pop.classList.remove('hide');el.classList.add('open')}};
+  pop.onclick=e=>e.stopPropagation();
+  el.querySelector('.ms-act').onclick=e=>{const a=e.target.dataset.a;if(!a)return;const st=MS[id];st.sel=a==='all'?new Set(st.opts):new Set();msPaint(id);st.cb()};
+  el.querySelector('.ms-list').onchange=e=>{const st=MS[id];if(e.target.checked)st.sel.add(e.target.value);else st.sel.delete(e.target.value);msLabel(id);st.cb()};
+}
+function msCloseAll(){$$('.ms-pop').forEach(p=>p.classList.add('hide'));$$('.ms').forEach(m=>m.classList.remove('open'))}
+document.addEventListener('click',msCloseAll);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')msCloseAll()});
+function msOptions(id,opts){const st=MS[id];st.opts=opts;st.sel=new Set([...st.sel].filter(v=>opts.includes(v)));msPaint(id)}
+function msPaint(id){
+  const st=MS[id],list=document.querySelector(`#${id} .ms-list`);
+  list.innerHTML=st.opts.length?st.opts.map(v=>`<label><input type="checkbox" value="${esc(v)}" ${st.sel.has(v)?'checked':''}>${st.fac?facBadge(v):''}${esc(v)}</label>`).join(''):'<div class="ms-empty">ไม่มีตัวเลือก</div>';
+  msLabel(id);
+}
+function msLabel(id){
+  const st=MS[id],el=document.getElementById(id),n=st.sel.size,all=!n||n===st.opts.length;
+  el.querySelector('.t').textContent=all?'ทั้งหมด':n===1?[...st.sel][0]:[...st.sel].join(', ');
+  const b=el.querySelector('.n');b.textContent=n;b.classList.toggle('hide',all||n===1);
+}
+function msSet(id,vals){MS[id].sel=new Set(vals.filter(Boolean));msPaint(id)}
+// ค่าที่เลือก (null = ทั้งหมด)
+function msGet(id){const st=MS[id];return !st.sel.size||st.sel.size===st.opts.length?null:st.sel}
+const msPass=(id,v)=>{const s=msGet(id);return !s||s.has(v)};
+
+function resetFilters(){['#fType','#fReg'].forEach(s=>$(s).value='');$('#fQ').value='';msSet('fLv',[]);msOptions('fFac',MS.fFac.all||[]);msSet('fFac',[])}
+
+function fillFilters(){
+  const lvs=[...new Set([...R.exp,...R.grad].map(s=>s.lv))].sort((a,b)=>lvRank(a)-lvRank(b));
+  const facs=[...new Set([...R.exp,...R.grad].map(s=>s.fac))].sort(facCmp);
+  msOptions('fLv',lvs);
+  MS.fFac.all=facs;msOptions('fFac',facs);
+}
+
+const H=(cols)=>'<thead><tr>'+cols.map(c=>`<th class="${c[1]||''}">${c[0]}</th>`).join('')+'</tr></thead>';
+const NK=['cur','end','over','reg','unreg','net','grad'];
+function sumRows(rows){const t={};NK.forEach(k=>t[k]=0);rows.forEach(r=>NK.forEach(k=>t[k]+=r[k]));return t}
+const numCells=r=>`<td class="n">${fmt(r.cur)}</td><td class="n">${fmt(r.end)}</td><td class="n">${fmt(r.over)}</td><td class="n">${fmt(r.end+r.over)}</td>`+
+  (R.hasReg?`<td class="n">${fmt(r.reg)}</td><td class="n w">${fmt(r.unreg)}</td>`:'')+
+  `<td class="n hl">${fmt(r.net)}</td><td class="n">${fmt(r.grad)}</td><td class="n"><b>${fmt(r.net+r.grad)}</b></td>`;
+const numHeadF=()=>[['นศ.ปัจจุบัน','n'],['ครบตามหลักสูตร','n'],['เกินหลักสูตร','n'],['รวมครบเกณฑ์','n'],...(R.hasReg?[['ลงทะเบียนแล้ว','n'],['ยังไม่ลงทะเบียน','n']]:[]),['คาดว่าจะสำเร็จ (สุทธิ)','n'],['สำเร็จแล้ว','n'],['รวมทั้งสิ้น','n']];
+const regTag=s=>s.reg==='R'?'<span class="tag reg">ลงปกติ (R)</span>':s.reg==='H'?'<span class="tag reg">รักษาสภาพ (H)</span>':'<span class="tag unreg">ยังไม่ลงทะเบียน</span>';
+const regText=s=>s.reg==='R'?'ลงปกติ (R)':s.reg==='H'?'รักษาสภาพ (H)':'ยังไม่ลงทะเบียน';
+const typeTag=s=>s.type==='end'?'<span class="tag end">ครบตามหลักสูตร</span>':'<span class="tag over">เกินหลักสูตร</span>';
+
+function show(){
+  $$('.tab').forEach(t=>t.classList.toggle('on',t.dataset.t===tab));
+  $('#filters').classList.toggle('hide',!['list','grad','prog','sum'].includes(tab));
+  $('#fQ').parentElement.classList.toggle('hide',tab==='sum');
+  $('#fType').parentElement.classList.toggle('hide',tab!=='list');
+  $('#fReg').parentElement.classList.toggle('hide',tab!=='list'||!R.hasReg);
+  $('#svBox').classList.toggle('hide',tab!=='survey');
+  $('#export span').textContent=tab==='survey'?'ส่งออกแบบสำรวจ (Excel)':'ส่งออก Excel';
+  if(tab==='survey'){renderSurvey();return}
+  const v=$('#view');let html='';const numHead=numHeadF();
+  if(tab==='sum'){
+    const isF=!!(msGet('fLv')||msGet('fFac'));
+    const rows=group(s=>s.lv+'|'+s.fac).filter(r=>msPass('fLv',r.lv)&&msPass('fFac',r.fac)).sort((a,b)=>lvRank(a.lv)-lvRank(b.lv)||facCmp(a.fac,b.fac));
+    if(!rows.length){v.innerHTML='<div class="empty">ไม่มีข้อมูลตามตัวกรอง</div>';$('#fCount').textContent='';return}
+    html='<table>'+H([['ระดับ / คณะวิชา'],...numHead])+'<tbody>';
+    const lvs=[...new Set(rows.map(r=>r.lv))];
+    lvs.forEach(lv=>{const rs=rows.filter(r=>r.lv===lv);
+      html+=`<tr class="lv"><td>${esc(lv)}</td>${numCells(sumRows(rs))}</tr>`;
+      rs.forEach(r=>html+=`<tr class="clk" data-lv="${esc(lv)}" data-fac="${esc(r.fac)}"><td>${facBadge(r.fac)}${esc(r.fac)}<span class="go">ดูรายชื่อ ›</span></td>${numCells(r)}</tr>`);
+    });
+    html+=`<tr class="tot"><td>${isF?'รวมตามตัวกรอง':'รวมทั้งหมด'}</td>${numCells(sumRows(rows))}</tr></tbody></table>`;
+    v.innerHTML=html;
+    v.querySelectorAll('tr.clk').forEach(tr=>tr.onclick=()=>{tab='list';resetFilters();msSet('fLv',[tr.dataset.lv]);msSet('fFac',[tr.dataset.fac]);show()});
+    $('#fCount').textContent='คลิกที่แถวคณะเพื่อดูรายชื่อ';return;
+  }
+  const ft=$('#fType').value,q=$('#fQ').value.trim().toLowerCase();
+  const pass=s=>msPass('fLv',s.lv)&&msPass('fFac',s.fac)&&(!q||[s.id,s.fn,s.ln,s.prog,s.code].join(' ').toLowerCase().includes(q));
+  if(tab==='prog'){
+    const rows=group(s=>s.lv+'|'+s.fac+'|'+s.code).filter(pass).filter(r=>r.end+r.over+r.grad>0).sort((a,b)=>lvRank(a.lv)-lvRank(b.lv)||facCmp(a.fac,b.fac)||a.prog.localeCompare(b.prog,'th'));
+    html='<table>'+H([['ระดับ'],['คณะวิชา'],['รหัสหลักสูตร'],['หลักสูตร/สาขา'],['ปีปกติ','n'],...numHead])+'<tbody>'+
+      rows.map(r=>`<tr><td>${esc(r.lv)}</td><td>${facBadge(r.fac)}${esc(r.fac)}</td><td>${esc(r.code)}</td><td>${esc(r.prog)}</td><td class="n">${r.normal??'-'}</td>${numCells(r)}</tr>`).join('')+
+      `<tr class="tot"><td colspan="5">รวม</td>${numCells(sumRows(rows))}</tr></tbody></table>`;
+    $('#fCount').textContent=fmt(rows.length)+' หลักสูตร';
+  }else if(tab==='list'){
+    const fr=$('#fReg').value;
+    const rp=s=>!fr||(fr==='net'?s.net:fr==='none'?!s.reg:s.reg===fr);
+    const rows=R.exp.filter(s=>pass(s)&&(!ft||s.type===ft)&&rp(s)).sort(sortStu);
+    html=rows.length?'<table>'+H([['#','n'],['ระดับ'],['คณะวิชา'],['รหัสนักศึกษา'],['ชื่อ-นามสกุล'],['หลักสูตร/สาขา'],['ปีที่เข้า','n'],['ชั้นปี','n'],['ปีปกติ','n'],['ประเภท'],...(R.hasReg?[['การลงทะเบียน'],['นับสุทธิ']]:[]),['สถานะ']])+'<tbody>'+
+      rows.slice(0,3000).map((s,i)=>`<tr><td class="n">${i+1}</td><td>${esc(s.lv)}</td><td>${facBadge(s.fac)}${esc(s.fac)}</td><td class="num">${esc(s.id)}</td><td>${esc(s.pre+s.fn+' '+s.ln)}</td><td title="${esc(s.code)}">${esc(s.prog)}</td><td class="n">${s.entry}</td><td class="n">${s.yr}</td><td class="n">${s.normal}</td><td>${typeTag(s)}</td>${R.hasReg?`<td>${regTag(s)}</td><td>${s.net?'<b style="color:var(--ok)">✓</b>':'<span style="color:var(--mute)">—</span>'}${s.regApply?'':' <span style="color:var(--mute);font-size:12px">(ไม่ใช้เงื่อนไข)</span>'}</td>`:''}<td>${esc(s.stName)}</td></tr>`).join('')+'</tbody></table>':'<div class="empty">ไม่พบรายชื่อตามตัวกรอง</div>';
+    $('#fCount').textContent=fmt(rows.length)+' คน'+(rows.length>3000?' · แสดง 3,000 แถวแรก (ส่งออก Excel เพื่อดูทั้งหมด)':'');
+  }else if(tab==='grad'){
+    const rows=R.grad.filter(pass).sort(sortStu);
+    html=!raw.a097?'<div class="empty">ยังไม่ได้เลือกไฟล์ A097</div>':rows.length?'<table>'+H([['#','n'],['ระดับ'],['คณะวิชา'],['รหัสนักศึกษา'],['ชื่อ-นามสกุล'],['สาขาวิชา'],['ปีที่เข้า','n'],['ปี/ภาคที่จบ'],['GPA','n'],['สถานะจบ']])+'<tbody>'+
+      rows.map((s,i)=>`<tr><td class="n">${i+1}</td><td>${esc(s.lv)}</td><td>${facBadge(s.fac)}${esc(s.fac)}</td><td class="num">${esc(s.id)}</td><td>${esc(s.pre+s.fn+' '+s.ln)}</td><td title="${esc(s.code)}">${esc(s.prog)}</td><td class="n">${s.entry||''}</td><td>${s.gy}/${s.gs}</td><td class="n">${esc(s.gpa)}</td><td>${esc(s.gst)}</td></tr>`).join('')+'</tbody></table>':'<div class="empty">ไม่มีผู้สำเร็จการศึกษาตามเงื่อนไข</div>';
+    $('#fCount').textContent=fmt(rows.length)+' คน';
+  }else if(tab==='nomatch'){
+    const m=new Map();R.noMatch.forEach(s=>{const k=s.lv+'|'+s.fac+'|'+s.code;if(!m.has(k))m.set(k,{...s,n:0});m.get(k).n++});
+    const rows=[...m.values()].sort((a,b)=>lvRank(a.lv)-lvRank(b.lv)||facCmp(a.fac,b.fac)||b.n-a.n);
+    html='<table>'+H([['ระดับ'],['คณะวิชา'],['รหัสหลักสูตร'],['หลักสูตร'],['จำนวน','n']])+'<tbody>'+
+      rows.map(r=>`<tr><td>${esc(r.lv)}</td><td>${facBadge(r.fac)}${esc(r.fac)}</td><td>${esc(r.code)}</td><td>${esc(r.prog)}</td><td class="n">${fmt(r.n)}</td></tr>`).join('')+'</tbody></table>';
+    $('#fCount').textContent='รหัสหลักสูตรไม่มีในไฟล์ Temp จึงไม่ถูกนำมาคำนวณ (ส่วนใหญ่เป็นนักศึกษาพิเศษ / ประกาศนียบัตร)';
+  }
+  v.innerHTML=html;
+}
+const sortStu=(a,b)=>lvRank(a.lv)-lvRank(b.lv)||facCmp(a.fac,b.fac)||a.id.localeCompare(b.id);
+
+function exportXlsx(){
+  const wb=XLSX.utils.book_new();
+  const numObj=r=>({'นศ.ปัจจุบัน':r.cur,'ครบตามหลักสูตร':r.end,'เกินหลักสูตร':r.over,'รวมครบเกณฑ์ชั้นปี':r.end+r.over,...(R.hasReg?{'ลงทะเบียนแล้ว':r.reg,'ยังไม่ลงทะเบียน':r.unreg}:{}),'คาดว่าจะสำเร็จ (สุทธิ)':r.net,'สำเร็จแล้ว (A097)':r.grad,'รวมทั้งสิ้น':r.net+r.grad});
+  const sum=group(s=>s.lv+'|'+s.fac).sort((a,b)=>lvRank(a.lv)-lvRank(b.lv)||facCmp(a.fac,b.fac));
+  const s1=[];[...new Set(sum.map(r=>r.lv))].forEach(lv=>{const rs=sum.filter(r=>r.lv===lv);s1.push({'ระดับ':lv,'คณะวิชา':'รวม '+lv,...numObj(sumRows(rs))});rs.forEach(r=>s1.push({'ระดับ':lv,'คณะวิชา':r.fac,...numObj(r)}))});
+  s1.push({'ระดับ':'รวมทั้งหมด','คณะวิชา':'',...numObj(sumRows(sum))});
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(s1),'สรุประดับ-คณะ');
+  const pr=group(s=>s.lv+'|'+s.fac+'|'+s.code).filter(r=>r.end+r.over+r.grad>0).sort((a,b)=>lvRank(a.lv)-lvRank(b.lv)||facCmp(a.fac,b.fac));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(pr.map(r=>({'ระดับ':r.lv,'คณะวิชา':r.fac,'รหัสหลักสูตร':r.code,'หลักสูตร/สาขา':r.prog,'ปีปกติ':r.normal,...numObj(r)}))),'สรุปหลักสูตร');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet([...R.exp].sort(sortStu).map(s=>({'ระดับ':s.lv,'คณะวิชา':s.fac,'รหัสนักศึกษา':s.id,'คำนำหน้า':s.pre,'ชื่อ':s.fn,'นามสกุล':s.ln,'รหัสหลักสูตร':s.code,'หลักสูตร':s.prog,'ชื่อปริญญา':s.deg,'ปีที่เข้า':s.entry,'ชั้นปี':s.yr,'ปีปกติ':s.normal,'ปีสูงสุด':s.max,'ประเภท':s.type==='end'?'ครบตามหลักสูตร':'เกินหลักสูตร',...(R.hasReg?{'การลงทะเบียน':regText(s),'ใช้เงื่อนไขลงทะเบียน':s.regApply?'ใช่':'ไม่ใช่','นับคาดว่าจะสำเร็จ (สุทธิ)':s.net?'ใช่':'ไม่ใช่'}:{}),'สถานะ':s.stName,'กลุ่มรายได้':s.plan}))),'ครบเกณฑ์ชั้นปี');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet([...R.grad].sort(sortStu).map(s=>({'ระดับ':s.lv,'คณะวิชา':s.fac,'รหัสนักศึกษา':s.id,'คำนำหน้า':s.pre,'ชื่อ':s.fn,'นามสกุล':s.ln,'รหัสหลักสูตร':s.code,'สาขาวิชา':s.prog,'ชื่อปริญญา':s.deg,'ปีที่เข้า':s.entry,'ปีที่จบ':s.gy,'ภาคที่จบ':s.gs,'GPA':s.gpa,'สถานะจบ':s.gst}))),'สำเร็จแล้ว A097');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(R.noMatch.map(s=>({'ระดับ':s.lv,'คณะวิชา':s.fac,'รหัสนักศึกษา':s.id,'ชื่อ':s.pre+s.fn+' '+s.ln,'รหัสหลักสูตร':s.code,'หลักสูตร':s.prog,'สถานะ':s.stName}))),'ไม่พบหลักสูตร');
+  XLSX.writeFile(wb,`คาดว่าจะสำเร็จการศึกษา_${R.Y}_ภาค${R.SEM}.xlsx`);
+}
+
+// ===== แบบสำรวจข้อมูลการศึกษา (กรมการจัดหางาน) =====
+let svTouched=false;
+const CAMPUS_DEFAULT={
+  'มหาวิทยาลัยศิลปากร':['',''],
+  'จิตรกรรม ประติมากรรมและภาพพิมพ์':['กรุงเทพมหานคร','วังท่าพระ'],
+  'สถาปัตยกรรมศาสตร์':['กรุงเทพมหานคร','วังท่าพระ'],
+  'โบราณคดี':['กรุงเทพมหานคร','วังท่าพระ'],
+  'มัณฑนศิลป์':['กรุงเทพมหานคร','วังท่าพระ'],
+  'อักษรศาสตร์':['นครปฐม','พระราชวังสนามจันทร์'],
+  'ศึกษาศาสตร์':['นครปฐม','พระราชวังสนามจันทร์'],
+  'วิทยาศาสตร์':['นครปฐม','พระราชวังสนามจันทร์'],
+  'เภสัชศาสตร์':['นครปฐม','พระราชวังสนามจันทร์'],
+  'วิศวกรรมศาสตร์และเทคโนโลยีอุตสาหกรรม':['นครปฐม','พระราชวังสนามจันทร์'],
+  'ดุริยางคศาสตร์':['นครปฐม','พระราชวังสนามจันทร์'],
+  'สัตวศาสตร์และเทคโนโลยีการเกษตร':['เพชรบุรี','สารสนเทศเพชรบุรี'],
+  'วิทยาการจัดการ':['เพชรบุรี','สารสนเทศเพชรบุรี'],
+  'เทคโนโลยีสารสนเทศและการสื่อสาร':['เพชรบุรี','สารสนเทศเพชรบุรี'],
+  'วิทยาลัยนานาชาติ':['',''],
+  'สหเวชศาสตร์':['',''],
+  'จิตรกรรมประติมากรรมและภาพพิมพ์ และคณะศึกษาศาสตร์':['',''],
+};
+let campus={};
+function loadCampus(){campus=JSON.parse(JSON.stringify(CAMPUS_DEFAULT));try{const s=JSON.parse(localStorage.getItem('gc_campus')||'{}');Object.assign(campus,s)}catch(e){}}
+function saveCampus(){try{localStorage.setItem('gc_campus',JSON.stringify(campus))}catch(e){}}
+loadCampus();
+// สาขาที่ระบุสถานที่ในชื่อ ใช้ที่ตั้งตามชื่อ
+const PLACE_KW=[['(เพชรบุรี)','เพชรบุรี','สารสนเทศเพชรบุรี'],['(นครปฐม)','นครปฐม','พระราชวังสนามจันทร์'],['(บางรัก)','กรุงเทพมหานคร','บางรัก'],['(วังท่าพระ)','กรุงเทพมหานคร','วังท่าพระ']];
+function placeOf(fac,prog){
+  for(const [kw,p,c] of PLACE_KW)if(prog.includes(kw))return[p,c];
+  return campus[facKey(fac)]||campus[fac]||['',''];
+}
+function buildCampusTbl(facs){
+  facs.forEach(f=>{const k=facKey(f);if(!campus[k])campus[k]=['','']});
+  const keys=Object.keys(campus).sort(facCmp);
+  $('#campusTbl').innerHTML='<thead><tr><th>คณะ</th><th>จังหวัดที่ตั้ง</th><th>วิทยาเขตที่ตั้ง</th></tr></thead><tbody>'+
+    keys.map(k=>`<tr><td>${facBadge(k)}${esc(k)}</td>${[0,1].map(i=>`<td class="${campus[k][i]?'':'chk'}"><input type="text" data-f="${esc(k)}" data-i="${i}" value="${esc(campus[k][i])}" placeholder="โปรดระบุ"></td>`).join('')}</tr>`).join('')+'</tbody>';
+  $$('#campusTbl input').forEach(inp=>inp.onchange=()=>{campus[inp.dataset.f][+inp.dataset.i]=inp.value.trim();saveCampus();renderSurvey()});
+}
+$('#campusReset').onclick=()=>{try{localStorage.removeItem('gc_campus')}catch(e){};loadCampus();renderSurvey()};
+
+function surveyData(){
+  const Y=+$('#svYear').value,GY=+$('#svGradYear').value,incSp=$('#svSpecial').checked;
+  const m=new Map(),info={stu:0,skipNew:0,grad:0,over6:0};
+  const add=(o,col,sex)=>{
+    const len=o.normal??'';
+    // สาขา = ชื่อTemplate จากไฟล์ Temp (คอลัมน์ E) ถ้าว่างหรือเป็น "-" ใช้ชื่อหลักสูตรเดิม
+    const name=o.tpl||o.prog;
+    const [p,c]=placeOf(o.fac,o.prog);
+    const k=[o.lv,o.fac,p,c,name,len].join('|');
+    if(!m.has(k))m.set(k,{lv:o.lv,fac:o.fac,prog:name,len,prov:p,camp:c,v:Array.from({length:NCOL},()=>[0,0,0])});
+    const cell=m.get(k).v[col];cell[0]++;if(sex==='ชาย')cell[1]++;else if(sex==='หญิง')cell[2]++;
+  };
+  R.all.forEach(s=>{
+    if(!s.inStatus)return;
+    if(s.lv==='นักศึกษาพิเศษ'&&!incSp)return;
+    if(!s.entry)return;
+    let yr=Y-s.entry+1;
+    if(yr<1){info.skipNew++;return}
+    if(yr>6){info.over6++;yr=7}
+    add(s,yr,s.sex);info.stu++;
+  });
+  R.gradAll.filter(g=>g.gy===GY).forEach(g=>{add(g,0,g.sex);info.grad++});
+  const rows=[...m.values()].sort((a,b)=>lvRank(a.lv)-lvRank(b.lv)||facCmp(a.fac,b.fac)||a.prog.localeCompare(b.prog,'th')||(+a.len||0)-(+b.len||0));
+  info.gradYears=[...new Set(R.gradAll.map(g=>g.gy))].filter(Boolean).sort();
+  return {Y,GY,rows,info};
+}
+// คอลัมน์: 0 = ผู้สำเร็จ, 1–6 = ชั้นปี 1–6, 7 = สูงกว่าชั้นปีที่ 6
+const NCOL=8;
+const YR_HEAD=[1,2,3,4,5,6].map(i=>`ปี ${i}`).concat('สูงกว่าชั้นปีที่ 6');
+const sumV=rows=>{const t=Array.from({length:NCOL},()=>[0,0,0]);rows.forEach(r=>r.v.forEach((c,i)=>c.forEach((n,j)=>t[i][j]+=n)));return t};
+
+// ตัวกรองระดับ / คณะ ของตารางแบบสำรวจ (รายการคณะเปลี่ยนตามระดับที่เลือก)
+function svFilterOpts(all){
+  msOptions('svLv',[...new Set(all.map(r=>r.lv))].sort((a,b)=>lvRank(a)-lvRank(b)));
+  msOptions('svFac',[...new Set(all.filter(r=>msPass('svLv',r.lv)).map(r=>r.fac))].sort(facCmp));
+}
+function svFiltered(all){return all.filter(r=>msPass('svLv',r.lv)&&msPass('svFac',r.fac))}
+
+function renderSurvey(){
+  const facs=[...new Set(R.all.map(s=>s.fac).concat(R.gradAll.map(g=>g.fac)))];
+  buildCampusTbl(facs);
+  const D=surveyData(),{Y,GY,info}=D;
+  svFilterOpts(D.rows);
+  const rows=svFiltered(D.rows),filtered=rows.length!==D.rows.length;
+  const gy=info.gradYears.length?info.gradYears.join(', '):'—';
+  const missing=Object.values(campus).filter(v=>!v[0]||!v[1]).length;
+  $('#svNote').innerHTML=`<div class="alert"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg><div>ผู้กำลังศึกษา <b>${fmt(info.stu)}</b> คน · ผู้สำเร็จการศึกษาปี ${GY} <b>${fmt(info.grad)}</b> คน`+
+    (info.over6?` · สูงกว่าชั้นปีที่ 6 <b>${fmt(info.over6)}</b> คน`:'')+
+    (info.skipNew?` · ${fmt(info.skipNew)} คนเข้าศึกษาหลังปี ${Y} จึงไม่นับ`:'')+`</div></div>`+
+    (info.grad===0?`<div class="alert w"><svg class="i" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17h.01"/></svg><div>ไฟล์ A097 ที่โหลดไม่มีผู้สำเร็จการศึกษาปี ${GY} (ในไฟล์มีปี ${gy}) — กรุณาโหลดไฟล์ A097 ของปีการศึกษา ${GY}</div></div>`:'')+
+    (missing?`<div class="alert w"><svg class="i" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17h.01"/></svg><div>ยังไม่ได้ระบุจังหวัด/วิทยาเขตของ ${missing} คณะ — เปิดเมนูด้านล่างเพื่อกรอก</div></div>`:'');
+  const cells=(v,b)=>v.map(c=>c.map(n=>`<td class="n ${n?'':'z'}">${b?'<b>':''}${fmt(n)}${b?'</b>':''}</td>`).join('')).join('');
+  let h=`<table class="sv"><thead>
+  <tr><th rowspan="3">จังหวัดที่ตั้ง</th><th rowspan="3">วิทยาเขตที่ตั้ง</th><th rowspan="3">ระดับการศึกษา</th><th rowspan="3">คณะ</th><th rowspan="3">สาขา</th><th rowspan="3">ระยะเวลาเรียนตลอดหลักสูตร (ปี)</th><th class="grp" colspan="3" rowspan="2">ผู้สำเร็จการศึกษา<br>ปีการศึกษา ${GY}</th><th class="grp" colspan="${(NCOL-1)*3}">ผู้กำลังศึกษา ปีการศึกษา ${Y}</th></tr>
+  <tr>${YR_HEAD.map(t=>`<th colspan="3">${t}</th>`).join('')}</tr>
+  <tr>${'<th>รวม</th><th>ชาย</th><th>หญิง</th>'.repeat(NCOL)}</tr></thead><tbody>`;
+  const sub=$('#svSub').checked;
+  [...new Set(rows.map(r=>r.lv))].forEach(lv=>{
+    const rs=rows.filter(r=>r.lv===lv);
+    rs.forEach(r=>h+=`<tr><td>${esc(r.prov)||'<span class="warn">—</span>'}</td><td>${esc(r.camp)||'<span class="warn">—</span>'}</td><td>${esc(r.lv)}</td><td>${facBadge(r.fac)}${esc(r.fac)}</td><td style="white-space:normal;min-width:220px">${esc(r.prog)}</td><td class="n">${r.len}</td>${cells(r.v)}</tr>`);
+    if(sub)h+=`<tr class="lv"><td colspan="6">รวม${esc(lv)}</td>${cells(sumV(rs),1)}</tr>`;
+  });
+  h+=`<tr class="tot"><td colspan="6">${filtered?'รวมตามตัวกรอง':'รวมทั้งสิ้น'}</td>${cells(sumV(rows),1)}</tr></tbody></table>`;
+  $('#view').innerHTML=rows.length?h:'<div class="empty">ไม่มีข้อมูลตามตัวกรอง</div>';
+  $('#fCount').textContent='ชั้นปี = ปีการศึกษา − ปีที่เข้า (จากรหัสนักศึกษา) + 1 · ชั้นปีที่ 7 ขึ้นไปแสดงในช่อง “สูงกว่าชั้นปีที่ 6”';
+}
+
+function exportSurvey(){
+  const D=surveyData(),{Y,GY}=D,rows=svFiltered(D.rows);
+  const tagOf=(id,f)=>{const s=msGet(id);if(!s)return'';return s.size>2?`${s.size}${id==='svLv'?'ระดับ':'คณะ'}`:[...s].map(f).join('-')};
+  const fTag=[tagOf('svLv',v=>v),tagOf('svFac',facKey)].filter(Boolean).join('_');
+  const last=6+NCOL*3-1, ny=NCOL-1;
+  const aoa=[['แบบสำรวจข้อมูลการศึกษา'],['มหาวิทยาลัย / วิทยาลัย / สถาบัน  มหาวิทยาลัยศิลปากร'],
+    ['จังหวัดที่ตั้ง','วิทยาเขตที่ตั้ง','ระดับการศึกษา','คณะ','สาขา','ระยะเวลาเรียนตลอดหลักสูตร (ปี)',`ผู้สำเร็จการศึกษา ปีการศึกษา ${GY}`,'','',`ผู้กำลังศึกษา ปีการศึกษา ${Y}`,...Array(ny*3-1).fill('')],
+    [...Array(9).fill(''),...YR_HEAD.flatMap(t=>[t,'',''])],
+    [...Array(6).fill(''),...Array(NCOL).fill(['รวม','ชาย','หญิง']).flat()]];
+  rows.forEach(r=>aoa.push([r.prov,r.camp,r.lv,r.fac,r.prog,r.len===''?'':+r.len,...r.v.flat()]));
+  aoa.push(['รวมทั้งสิ้น','','','','','',...sumV(rows).flat()]);
+  const ws=XLSX.utils.aoa_to_sheet(aoa);
+  const M=(r1,c1,r2,c2)=>({s:{r:r1,c:c1},e:{r:r2,c:c2}});
+  ws['!merges']=[M(0,0,0,last),M(1,0,1,last),...[0,1,2,3,4,5].map(c=>M(2,c,4,c)),M(2,6,3,8),M(2,9,2,last),...Array.from({length:ny},(_,i)=>M(3,9+i*3,3,11+i*3)),M(aoa.length-1,0,aoa.length-1,5)];
+  ws['!cols']=[{wch:14},{wch:18},{wch:16},{wch:30},{wch:45},{wch:12},...Array(NCOL*3).fill({wch:6})];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'แบบสำรวจ');
+  XLSX.writeFile(wb,`แบบสำรวจข้อมูลการศึกษา_สำเร็จ${GY}_กำลังศึกษา${Y}${fTag?'_'+fTag:''}.xlsx`);
+}
+['#svYear','#svGradYear'].forEach(s=>$(s).addEventListener('change',()=>{svTouched=true;show()}));
+['#svSpecial','#svSub'].forEach(s=>$(s).addEventListener('change',show));
+msInit('svLv',show);msInit('svFac',show,true);
+msInit('fLv',()=>{const lv=msGet('fLv');const facs=(MS.fFac.all||[]).filter(f=>!lv||[...R.exp,...R.grad].some(s=>s.fac===f&&lv.has(s.lv)));msOptions('fFac',facs);show()});
+msInit('fFac',show,true);
+
+$('#run').onclick=()=>{compute();render()};
+$('#tabs').onclick=e=>{const t=e.target.closest('.tab');if(t){tab=t.dataset.t;show()}};
+['#fType','#fReg'].forEach(s=>$(s).onchange=show);
+['#year','#sem'].forEach(s=>$(s).addEventListener('change',checkRegTerm));
+$('#fQ').oninput=show;
+$('#export').onclick=()=>tab==='survey'?exportSurvey():exportXlsx();
+</script>
+</body>
+</html>

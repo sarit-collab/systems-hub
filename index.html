@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ศูนย์รวมระบบงาน</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232f3e5c'/%3E%3Cg fill='%23fff'%3E%3Crect x='12' y='12' width='18' height='18' rx='4'/%3E%3Crect x='34' y='12' width='18' height='18' rx='4'/%3E%3Crect x='12' y='34' width='18' height='18' rx='4'/%3E%3C/g%3E%3Crect x='34' y='34' width='18' height='18' rx='4' fill='%23f2b53c'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f4f1;--card:#fff;--ink:#1d1b18;--ink2:#4b4741;--mute:#86807a;--line:#e6e2dc;--line2:#f0ede8;
+  --pri:#2f3e5c;--pri-ink:#fff;--pri-soft:#e9edf5;--danger:#b42318;--danger-soft:#fdecea;
+  --shadow:0 1px 2px rgba(30,25,20,.05),0 6px 22px rgba(30,25,20,.06);color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#151413;--card:#1f1e1c;--ink:#f1eee9;--ink2:#cfcac3;--mute:#9a948c;--line:#33302c;--line2:#292724;
+  --pri:#9fb3dc;--pri-ink:#121620;--pri-soft:#232a39;--danger:#f08a80;--danger-soft:#3d2220;--shadow:none;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#151413;--card:#1f1e1c;--ink:#f1eee9;--ink2:#cfcac3;--mute:#9a948c;--line:#33302c;--line2:#292724;
+  --pri:#9fb3dc;--pri-ink:#121620;--pri-soft:#232a39;--danger:#f08a80;--danger-soft:#3d2220;--shadow:none;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "IBM Plex Sans Thai",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hide{display:none!important}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+
+/* header */
+header{background:var(--card);border-bottom:1px solid var(--line)}
+.hd{display:flex;align-items:center;gap:14px;padding:22px 0;flex-wrap:wrap}
+.mark{width:44px;height:44px;border-radius:12px;background:var(--pri);color:var(--pri-ink);display:grid;place-items:center;flex:none}
+.mark svg{width:24px;height:24px}
+h1{margin:0;font-size:21px;font-weight:700;letter-spacing:.1px}
+.hd p{margin:0;color:var(--mute);font-size:13.5px}
+.hd .act{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--pri);background:var(--pri);color:var(--pri-ink);padding:9px 16px;border-radius:10px;font-weight:600;white-space:nowrap;transition:filter .15s,background .15s}
+.btn:hover{filter:brightness(1.1)}
+.btn.ghost{background:var(--card);color:var(--ink2);border-color:var(--line)}
+.btn.ghost:hover{background:var(--line2);filter:none}
+.btn.sm{padding:6px 12px;font-size:13.5px}
+.btn.danger{background:var(--card);color:var(--danger);border-color:var(--line)}
+.btn.danger:hover{background:var(--danger-soft);filter:none}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* toolbar */
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:24px 0 16px}
+.search{flex:1;min-width:220px;max-width:420px;position:relative}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--mute)}
+input,select,textarea{font:inherit;font-size:14.5px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:9px 12px;width:100%}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft)}
+.search input{padding-left:38px}
+.cats{display:flex;gap:6px;flex-wrap:wrap}
+.cat{border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:999px;padding:5px 13px;font-size:13.5px}
+.cat.on{background:var(--pri);border-color:var(--pri);color:var(--pri-ink);font-weight:600}
+.count{margin-left:auto;color:var(--mute);font-size:13.5px}
+
+/* cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;padding-bottom:28px}
+.sys{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden;position:relative}
+.sys::before{content:"";height:4px;background:var(--c)}
+.sys .body{padding:18px 18px 14px;display:flex;flex-direction:column;gap:10px;flex:1}
+.sys .top{display:flex;gap:12px;align-items:flex-start}
+.tile{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tile{color:color-mix(in srgb,var(--c) 55%,#fff)}}
+:root[data-theme="dark"] .tile{color:color-mix(in srgb,var(--c) 55%,#fff)}
+.tile svg{width:24px;height:24px}
+.sys h3{margin:0;font-size:16.5px;font-weight:600;line-height:1.4}
+.sys .cat-l{font-size:12px;color:var(--mute)}
+.sys .desc{margin:0;color:var(--ink2);font-size:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:12px;font-weight:600;padding:2px 9px;border-radius:7px;background:var(--line2);color:var(--ink2);letter-spacing:.2px}
+.chip.opt{background:transparent;border:1px dashed var(--line);color:var(--mute);font-weight:500}
+.src{font-size:12.5px;color:var(--mute);display:flex;align-items:center;gap:6px;margin-top:auto}
+.src svg{width:14px;height:14px}
+.src.up{color:var(--c)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .src.up{color:color-mix(in srgb,var(--c) 55%,#fff)}}
+.sys .foot{display:flex;gap:8px;padding:12px 18px 16px;border-top:1px solid var(--line2);align-items:center}
+.sys .foot .open{background:var(--c);border-color:var(--c);color:#fff}
+.more{margin-left:auto;position:relative}
+.more>button{border:1px solid transparent;background:none;border-radius:9px;padding:6px 8px;color:var(--mute)}
+.more>button:hover{background:var(--line2);color:var(--ink)}
+.menu{position:absolute;right:0;bottom:calc(100% + 6px);background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:6px;min-width:210px;z-index:5}
+.menu button{display:flex;align-items:center;gap:9px;width:100%;border:0;background:none;padding:8px 10px;border-radius:8px;color:var(--ink);text-align:left;font-size:14px}
+.menu button:hover{background:var(--line2)}
+.menu button.d{color:var(--danger)}
+.menu hr{border:0;border-top:1px solid var(--line2);margin:4px 2px}
+.add{border:2px dashed var(--line);border-radius:16px;background:transparent;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:230px;transition:.15s}
+.add:hover{border-color:var(--pri);color:var(--pri);background:var(--pri-soft)}
+.add svg{width:30px;height:30px}
+.add b{font-size:15.5px}
+.empty{grid-column:1/-1;text-align:center;color:var(--mute);padding:40px}
+
+.info{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:var(--ink2);font-size:13.5px;margin-bottom:40px}
+.info svg{margin-top:2px;color:var(--mute)}
+.info b{color:var(--ink)}
+
+/* dialogs */
+dialog{border:0;border-radius:18px;padding:0;width:min(860px,calc(100vw - 24px));max-height:calc(100vh - 32px);background:var(--card);color:var(--ink);box-shadow:0 24px 70px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(20,18,15,.5)}
+.dh{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:2}
+.dh h2{margin:0;font-size:17px;font-weight:600;flex:1;min-width:0}
+.x{border:0;background:none;color:var(--mute);border-radius:9px;padding:6px;display:grid;place-items:center}
+.x:hover{background:var(--line2);color:var(--ink)}
+.db{padding:20px}
+.df{display:flex;gap:8px;justify-content:flex-end;padding:14px 20px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--card);flex-wrap:wrap}
+.df .left{margin-right:auto}
+
+/* manual */
+#manBody .man-hero{position:sticky;top:0;z-index:3}
+.man-hero{display:flex;gap:14px;align-items:center;padding:18px 20px;background:color-mix(in srgb,var(--c) 9%,var(--card));border-bottom:1px solid var(--line)}
+.man-hero h2{margin:0;font-size:19px}
+.man-hero p{margin:2px 0 0;color:var(--ink2);font-size:14px}
+.man h3{font-size:15px;margin:22px 0 10px;display:flex;align-items:center;gap:8px}
+.man h3:first-child{margin-top:0}
+.man h3 .n{width:24px;height:24px;border-radius:50%;background:var(--c);color:#fff;font-size:12.5px;display:grid;place-items:center}
+.man p{margin:0;color:var(--ink2)}
+.ftbl{width:100%;border-collapse:collapse;font-size:14px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ftbl th,.ftbl td{padding:9px 12px;border-bottom:1px solid var(--line2);text-align:left;vertical-align:top}
+.ftbl th{background:var(--line2);font-size:12.5px;color:var(--ink2);font-weight:600}
+.ftbl td.code{font-weight:700;white-space:nowrap}
+.req{font-size:12px;padding:1px 8px;border-radius:999px;white-space:nowrap;border:1px solid var(--line);color:var(--mute)}
+.req.must{border-color:color-mix(in srgb,var(--c) 40%,transparent);color:var(--c);background:color-mix(in srgb,var(--c) 8%,transparent);font-weight:600}
+.cols{color:var(--mute);font-size:13px}
+ol.steps{list-style:none;margin:0;padding:0;counter-reset:s;display:grid;gap:8px}
+ol.steps li{counter-increment:s;display:flex;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px}
+ol.steps li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:7px;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c);font-weight:700;font-size:13px;display:grid;place-items:center}
+ul.dots{margin:0;padding-left:20px;color:var(--ink2);display:grid;gap:4px}
+.note-box{background:var(--line2);border-radius:12px;padding:12px 16px}
+.attach{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:8px}
+
+/* edit form */
+.form{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form .full{grid-column:1/-1}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--ink2);font-weight:500}
+label.f small{color:var(--mute);font-weight:400}
+textarea{resize:vertical;min-height:84px;line-height:1.55}
+.sec{grid-column:1/-1;font-weight:600;font-size:14.5px;padding-top:8px;border-top:1px solid var(--line2);margin-top:4px}
+.upl{display:flex;align-items:center;gap:12px;border:2px dashed var(--line);border-radius:12px;padding:14px;cursor:pointer;transition:.15s}
+.upl:hover,.upl.over{border-color:var(--pri);background:var(--pri-soft)}
+.upl.done{border-style:solid;border-color:var(--pri)}
+.upl .fi{width:42px;height:42px;border-radius:10px;background:var(--line2);display:grid;place-items:center;color:var(--ink2);flex:none}
+.upl b{display:block;font-size:14.5px}
+.upl small{color:var(--mute);display:block;word-break:break-all}
+.swatches,.icons{display:flex;gap:8px;flex-wrap:wrap}
+.swatches label,.icons label{cursor:pointer}
+.swatches input,.icons input{position:absolute;opacity:0;pointer-events:none}
+.swatches span{display:block;width:30px;height:30px;border-radius:50%;background:var(--sw);border:3px solid var(--card);box-shadow:0 0 0 1px var(--line)}
+.swatches input:checked+span{box-shadow:0 0 0 2px var(--ink)}
+.icons span{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink2)}
+.icons input:checked+span{border-color:var(--pri);background:var(--pri-soft);color:var(--pri);box-shadow:0 0 0 1px var(--pri)}
+.linkbtn{border:0;background:none;color:var(--pri);padding:0;font-size:13px;text-decoration:underline}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:14px;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#printArea{display:none}
+@media print{
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block;color:#000}
+  #printArea .man-hero{background:none;padding:0 0 12px}
+  ol.steps li{break-inside:avoid}
+}
+@media (max-width:640px){
+  .wrap{padding:0 16px}.hd .act{margin-left:0;width:100%}.hd .act .btn{flex:1}
+  .grid{grid-template-columns:1fr}.form{grid-template-columns:1fr}
+  .count{margin-left:0;width:100%}
+  #manBody .man-hero{padding:12px 16px}#manBody .man-hero p{display:none}#manBody .man-hero h2{font-size:16.5px}
+  .db{padding:16px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap hd">
+  <div class="mark"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg></div>
+  <div><h1>ศูนย์รวมระบบงาน</h1><p>ระบบตรวจสอบข้อมูลนักศึกษา พร้อมคู่มือการใช้งานแต่ละระบบ<span id="ver"></span></p></div>
+  <div class="act">
+    <button class="btn ghost" id="bBackup"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>สำรอง / นำเข้า</button>
+    <button class="btn" id="bAdd"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>เพิ่มระบบ</button>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <div class="tools">
+    <div class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="ค้นหาระบบ หรือชื่อไฟล์ข้อมูล เช่น A001"></div>
+    <div class="cats" id="cats"></div>
+    <span class="count" id="count"></span>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="info"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+    <div>ระบบที่ <b>อัปโหลดผ่านหน้านี้</b> และคู่มือที่แก้ไข จะถูกเก็บไว้ในเบราว์เซอร์ของเครื่องนี้ · ย้ายไปเครื่องอื่นได้ด้วยปุ่ม <b>สำรอง / นำเข้า</b> · ระบบหลักทั้ง 3 ระบบอยู่ในโฟลเดอร์ <b>systems/</b> ข้างไฟล์นี้ — ทุกระบบอ่านไฟล์ Excel และประมวลผลในเครื่อง ไม่ส่งข้อมูลนักศึกษาออกไปที่ใด</div>
+  </div>
+</main>
+
+<!-- manual -->
+<dialog id="dMan"><div id="manBody"></div></dialog>
+
+<!-- edit -->
+<dialog id="dEdit"><form method="dialog" id="fEdit">
+  <div class="dh"><h2 id="editTitle">เพิ่มระบบ</h2><button type="button" class="x" data-close><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="db form">
+    <div class="full">
+      <label class="upl" id="uplSys"><div class="fi"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Z"/><path d="M14 3v6h6M9 14l-2 2 2 2M15 14l2 2-2 2"/></svg></div>
+        <div><b>ไฟล์ระบบ (.html)</b><small id="uplSysTxt">คลิกหรือลากไฟล์มาวาง</small></div><input type="file" accept=".html,.htm" hidden></label>
+      <div id="srcRow" style="margin-top:6px;font-size:13px;color:var(--mute)"></div>
+    </div>
+    <label class="f full">ชื่อระบบ<input id="eName" required placeholder="เช่น ระบบตรวจสอบการลงทะเบียน"></label>
+    <label class="f full">คำอธิบายสั้น<input id="eDesc" placeholder="ระบบนี้ใช้ทำอะไร ในหนึ่งประโยค"></label>
+    <label class="f">หมวดหมู่<input id="eCat" list="catList" placeholder="เช่น งานทะเบียน"><datalist id="catList"></datalist></label>
+    <div class="f" style="display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--ink2);font-weight:500">สีประจำระบบ<div class="swatches" id="eColor"></div></div>
+    <div class="f full" style="display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--ink2);font-weight:500">ไอคอน<div class="icons" id="eIcon"></div></div>
+
+    <div class="sec">คู่มือการใช้งาน</div>
+    <label class="f full">ใช้ทำอะไร<textarea id="mPurpose" rows="2"></textarea></label>
+    <label class="f full">ไฟล์ข้อมูลที่ต้องใช้ <small>บรรทัดละ 1 ไฟล์ · รูปแบบ: รหัส | ชื่อไฟล์ | จำเป็น หรือ ไม่บังคับ | คอลัมน์สำคัญ</small>
+      <textarea id="mFiles" rows="3" placeholder="A001 | สถานะนักศึกษาปัจจุบัน | จำเป็น | รหัสนักศึกษา, คณะ, ระดับ"></textarea></label>
+    <label class="f full">ขั้นตอนการใช้งาน <small>บรรทัดละ 1 ขั้นตอน · ใส่ **ข้อความ** เพื่อทำตัวหนา</small><textarea id="mSteps" rows="6"></textarea></label>
+    <label class="f full">ผลลัพธ์ที่ได้ <small>บรรทัดละ 1 ข้อ</small><textarea id="mOut" rows="3"></textarea></label>
+    <label class="f full">ข้อควรรู้ / เกณฑ์การคำนวณ <small>บรรทัดละ 1 ข้อ</small><textarea id="mNotes" rows="4"></textarea></label>
+    <div class="full">
+      <label class="upl" id="uplDoc"><div class="fi"><svg class="i" viewBox="0 0 24 24"><path d="M21.4 11.1 12.2 20.3a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></div>
+        <div><b>แนบไฟล์คู่มือ <span style="font-weight:400;color:var(--mute)">(ไม่บังคับ · PDF / รูปภาพ / Word)</span></b><small id="uplDocTxt">คลิกหรือลากไฟล์มาวาง</small></div><input type="file" accept=".pdf,.png,.jpg,.jpeg,.docx,.doc,.pptx" hidden></label>
+      <div style="margin-top:6px"><button type="button" class="linkbtn hide" id="docRemove">เอาไฟล์แนบออก</button></div>
+    </div>
+  </div>
+  <div class="df">
+    <button type="button" class="btn danger left hide" id="eReset">คืนค่าเริ่มต้น</button>
+    <button type="button" class="btn ghost" data-close>ยกเลิก</button>
+    <button type="submit" class="btn" id="eSave">บันทึก</button>
+  </div>
+</form></dialog>
+
+<!-- backup -->
+<dialog id="dBackup" style="width:min(560px,calc(100vw - 24px))">
+  <div class="dh"><h2>สำรอง / นำเข้าข้อมูลหน้าหลัก</h2><button class="x" data-close><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="db" style="display:grid;gap:14px">
+    <p style="margin:0;color:var(--ink2)">ไฟล์สำรองรวมระบบที่อัปโหลด คู่มือที่แก้ไข และไฟล์คู่มือแนบ ใช้ย้ายไปเปิดในเครื่องอื่นหรือเก็บไว้กันข้อมูลหาย</p>
+    <button class="btn" id="bExport"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>ดาวน์โหลดไฟล์สำรอง (.json)</button>
+    <label class="upl" id="uplBak"><div class="fi"><svg class="i" viewBox="0 0 24 24"><path d="M12 21V9M7 14l5-5 5 5M5 3h14"/></svg></div>
+      <div><b>นำเข้าไฟล์สำรอง</b><small>ระบบที่มีชื่อซ้ำกันจะถูกแทนที่ด้วยข้อมูลในไฟล์สำรอง</small></div><input type="file" accept=".json" hidden></label>
+  </div>
+</dialog>
+
+<div id="printArea"></div>
+
+<script src="version.js"></script>
+<script>
+/* ================= ระบบเริ่มต้น ================= */
+const DEFAULTS = [
+{
+  id:'reg', builtin:true, name:'ระบบตรวจสอบการลงทะเบียน',
+  desc:'ตรวจรายชื่อนักศึกษาที่ยังไม่ลงทะเบียนเรียนในปี-เทอม พร้อมสถิติรายคณะและรายระดับ',
+  cat:'งานทะเบียน', color:'#6d28d9', icon:'check', path:'systems/ระบบตรวจสอบการลงทะเบียน.html',
+  manual:{
+    purpose:'เทียบรายชื่อนักศึกษาปัจจุบัน (A001) กับผู้ลงทะเบียนเรียน (R30) ในปีการศึกษา/ภาคที่เลือก เพื่อหาผู้ที่ยังไม่ลงทะเบียน และสรุปร้อยละการลงทะเบียนแยกตามคณะ ระดับ และประเภทการลงทะเบียน',
+    files:[
+      {code:'A001',name:'สถานะนักศึกษาปัจจุบัน',req:true,cols:'รหัสนักศึกษา, สถานะ, คณะ, ระดับ, หลักสูตร'},
+      {code:'R30',name:'การลงทะเบียนเรียน',req:true,cols:'รหัสนักศึกษา, ปีการศึกษา, ภาคการศึกษา, สถานะการลงทะเบียน, รหัสคณะ'},
+      {code:'A097',name:'ผู้สำเร็จการศึกษา',req:false,cols:'รหัสนักศึกษา, ปีที่จบการศึกษา, วันที่อนุมัติจบ'}],
+    steps:[
+      'เปิดระบบ ที่เมนู **นำเข้าไฟล์** ลากไฟล์ A001 และ R30 (และ A097 ถ้ามี) มาวาง — วางพร้อมกันหลายไฟล์ได้ ระบบแยกให้เองจากหัวคอลัมน์',
+      'ตรวจ **ปีการศึกษา/ภาค** ที่มุมขวาบน ระบบเลือกเทอมล่าสุดที่มีใน R30 ให้ เปลี่ยนได้',
+      'ในการ์ด **เงื่อนไขการประมวลผล** ติ๊กระดับการศึกษาและคณะที่ต้องการ (ตัวเลขข้างชื่อคือจำนวนนักศึกษา) แล้วกด **ประมวลผล ›**',
+      'เมนู **ยังไม่ลงทะเบียน** แสดงรายชื่อ กรองตามคณะ ระดับ สถานะใน A001 หรือพิมพ์ค้นหารหัส/ชื่อ/หลักสูตร',
+      'เมนู **สถิติรายคณะ** และ **สถิติรายระดับ / ประเภท** แสดงจำนวนตามประเภทการลงทะเบียน ผู้ยังไม่ลงทะเบียน และร้อยละ',
+      'เมนู **มีใน R30 ไม่พบใน A001** ใช้ตรวจผู้ที่ลงทะเบียนแต่ไม่อยู่ใน A001 — ใส่ไฟล์ A097 เพื่อแยกผู้สำเร็จการศึกษา',
+      'กด **ส่งออก Excel** ในแต่ละหน้า หรือ **ส่งออกสถิติทั้งหมด** ในหน้าสถิติรายคณะ เพื่อได้ไฟล์รวมทุกชีต',
+      'ต้องการเปลี่ยนระดับ/คณะ กด **แก้ไขเงื่อนไข** ที่แถบด้านบนผลลัพธ์'],
+    outputs:[
+      'รายชื่อนักศึกษาที่ยังไม่ลงทะเบียน (ส่งออกตามตัวกรองที่เลือก)',
+      'ไฟล์สถิติ 5 ชีต: รายคณะ · รายระดับ · คณะ×ระดับ · ยังไม่ลงทะเบียน · R30 ไม่พบใน A001',
+      'รายชื่อที่อยู่ใน R30 แต่ไม่พบใน A001 พร้อมผลตรวจกับ A097'],
+    notes:[
+      'นักศึกษาทั้งหมด = นักศึกษาใน A001 รวมกับผู้ที่ลงทะเบียนใน R30 แต่ไม่พบใน A001 (นับเป็นลงทะเบียนแล้ว)',
+      'ร้อยละลงทะเบียน = ลงทะเบียนแล้วทุกประเภท ÷ นักศึกษาทั้งหมด',
+      'แท็กสีแดง = สถานะปกติแต่ยังไม่ลงทะเบียน (กลุ่มที่ควรติดตาม) · แท็กสีส้ม = ลาพัก / รักษาสภาพ',
+      'รหัสนักศึกษาที่สั้นกว่า 8 หลักจะถูกเติม 0 ข้างหน้าให้อัตโนมัติก่อนจับคู่',
+      'เปลี่ยนปี-เทอมหลังประมวลผลแล้ว ระบบคำนวณใหม่ด้วยเงื่อนไขเดิมทันที']
+  }
+},
+{
+  id:'grad', builtin:true, name:'ระบบตรวจสอบผู้คาดว่าจะสำเร็จการศึกษา',
+  desc:'คำนวณผู้คาดว่าจะสำเร็จการศึกษาตามชั้นปีและปีปกติของหลักสูตร แยกตามระดับ คณะ และหลักสูตร',
+  cat:'งานทะเบียน', color:'#8a1c2b', icon:'cap', path:'systems/ระบบตรวจสอบคาดว่าจะสำเร็จการศึกษา.html',
+  manual:{
+    purpose:'หานักศึกษาที่ครบหรือเกินระยะเวลาตามหลักสูตรในปีการศึกษา/ภาคที่เลือก ตรวจการลงทะเบียน (R30) เพื่อสรุปยอด “คาดว่าจะสำเร็จ (สุทธิ)” รวมกับผู้สำเร็จแล้ว (A097) และจัดทำแบบสำรวจข้อมูลการศึกษาส่งกรมการจัดหางาน',
+    files:[
+      {code:'A001',name:'สถานะนักศึกษาปัจจุบัน',req:true,cols:'รหัสนักศึกษา, ระดับ, คณะ, รหัสหลักสูตร, รหัสสถานะ'},
+      {code:'Temp',name:'ข้อมูลหลักสูตร (ปีปกติ)',req:true,cols:'รหัส, ปีปกติ, ปีสูงสุด, ชื่อ, คณะ, ระดับ'},
+      {code:'R30',name:'การลงทะเบียนเรียน',req:false,cols:'รหัสนักศึกษา, ปีการศึกษา, ภาคการศึกษา, สถานะการลงทะเบียน'},
+      {code:'A097',name:'ผู้สำเร็จการศึกษา',req:false,cols:'รหัสนักศึกษา, ปีที่จบการศึกษา, ภาคที่จบการศึกษา'}],
+    steps:[
+      'ลากไฟล์ทั้งหมดมาวางพร้อมกันในส่วน **1 ไฟล์ข้อมูล** — ระบบจับคู่จากชื่อไฟล์ จึงควรมีคำว่า A001 / Temp / R30 / A097 อยู่ในชื่อไฟล์',
+      'ในส่วน **2 เงื่อนไข** กำหนด **ปีการศึกษา** และ **ภาคการศึกษา**',
+      'เลือกเงื่อนไข **การลงทะเบียนเรียน (R30)**: ลงปกติ R + รักษาสภาพ H / R เท่านั้น / ไม่ใช้เงื่อนไข',
+      'เลือกขอบเขต **ผู้สำเร็จการศึกษา (A097)** ที่จะนำมาแสดง: ทั้งปี / เฉพาะภาค / ทั้งไฟล์',
+      '(ถ้าต้องการ) เปิด **ตัวเลือกเพิ่มเติม** เพื่อเลือกสถานะนักศึกษาที่นำมาคำนวณ และระดับที่ใช้เงื่อนไขการลงทะเบียน',
+      'กด **ประมวลผล** แล้วดูกล่องสรุปด้านบน — คลิกตัวเลข (เช่น ยังไม่ลงทะเบียน) เพื่อเปิดรายชื่อกลุ่มนั้น',
+      'ดูผลตามแท็บ: **สรุประดับ / คณะ**, **สรุปหลักสูตร**, **รายชื่อคาดว่าจะสำเร็จ**, **สำเร็จแล้ว**, **ไม่พบหลักสูตร**, **แบบสำรวจกรมการจัดหางาน**',
+      'กรองผลด้วย **ระดับ** และ **คณะ** — เลือกได้หลายรายการพร้อมกัน แล้วกรองต่อด้วยประเภท การลงทะเบียน หรือพิมพ์ค้นหา',
+      'แท็บ **แบบสำรวจกรมการจัดหางาน**: กำหนดปีการศึกษาของผู้กำลังศึกษาและผู้สำเร็จการศึกษา เลือก **ระดับการศึกษา** และ **คณะ** ได้หลายรายการ และเลือกว่าจะรวมนักศึกษาพิเศษหรือไม่',
+      'กด **ส่งออก Excel** — ไฟล์ที่ได้ตามแท็บที่เปิดอยู่ (แท็บแบบสำรวจส่งออกเป็นแบบฟอร์มสำรวจ)',
+      'ต้องการปรับไฟล์หรือเงื่อนไข กด **ปรับไฟล์ / เงื่อนไข** ที่แถบด้านบน'],
+    outputs:[
+      'ยอดคาดว่าจะสำเร็จ (สุทธิ) + สำเร็จแล้ว แยกระดับ / คณะ / หลักสูตร',
+      'รายชื่อผู้คาดว่าจะสำเร็จ พร้อมประเภท (ครบ / เกินหลักสูตร) และสถานะการลงทะเบียน',
+      'แบบสำรวจข้อมูลการศึกษาสำหรับกรมการจัดหางาน (Excel)'],
+    notes:[
+      'ชั้นปี = ปีการศึกษา − ปีที่เข้า (อ่านจากรหัสนักศึกษา) + 1 · ปีปกติของหลักสูตรอ่านจากไฟล์ Temp',
+      'ครบตามหลักสูตร = ชั้นปีเท่ากับปีปกติ ในภาค 2 ขึ้นไป · เกินหลักสูตร = ชั้นปีมากกว่าปีปกติ (นับได้ทุกภาค)',
+      'คาดว่าจะสำเร็จ (สุทธิ) = ครบเกณฑ์ชั้นปี และลงทะเบียนในปี/ภาคที่เลือกแล้ว',
+      'ถ้าเทอมใน R30 ไม่ตรงกับปี/ภาคที่เลือก ระบบจะขึ้นคำเตือนสีส้ม',
+      'มีรายชื่อในแท็บ “ไม่พบหลักสูตร” แปลว่ารหัสหลักสูตรนั้นยังไม่มีในไฟล์ Temp ให้เพิ่มแล้วประมวลผลใหม่',
+      'ตารางจังหวัด/วิทยาเขตของแต่ละคณะในแท็บแบบสำรวจแก้ไขได้ และระบบจำค่าไว้ในเบราว์เซอร์']
+  }
+},
+{
+  id:'money', builtin:true, name:'ระบบตรวจสอบเงิน',
+  desc:'ตรวจยอดหนี้ ยอดเงินคืน และรายการที่ Balance ได้ของนักศึกษา จากไฟล์ค่าธรรมเนียม F038',
+  cat:'งานการเงิน', color:'#40826d', icon:'money', path:'systems/ระบบตรวจสอบเงิน.html',
+  manual:{
+    purpose:'รวมยอดค่าธรรมเนียมรายนักศึกษา × ปีการศึกษา × ภาค แยกเป็นยอดหนี้ (ค้างชำระ) ยอดเงินคืน และรายการที่หักกลบ (Balance) ได้ พร้อมแดชบอร์ดและสรุปตามประเภททุน',
+    files:[
+      {code:'F038',name:'รายการค่าธรรมเนียมนักศึกษา',req:true,cols:'ACADYEAR, SEMESTER, STUDENTCODE, FEEID, BALANCE (และ AMOUNT, LEVELID, FACULTYID, SCHOLARID)'}],
+    steps:[
+      'ที่หน้า **1 นำเข้าข้อมูล** ลากไฟล์ F038 (.xlsx) มาวาง — อ่านเสร็จระบบเปิดหน้าแดชบอร์ดให้อัตโนมัติ',
+      'ไปหน้า **2 เลือกรายการ (FEEID)** ติ๊กรายการค่าธรรมเนียมที่ต้องการนำมาคำนวณ',
+      'สร้าง **กลุ่ม FEEID** (เช่น ค่าบำรุง) แล้วจัดรายการเข้ากลุ่ม เพื่อติ๊ก/เอาออกทั้งกลุ่มได้ในคลิกเดียว — ระบบจำการเลือกและกลุ่มไว้ เปิดครั้งหน้าไม่ต้องทำใหม่',
+      'หน้า **3 แดชบอร์ด** กรองปี/ภาค/ระดับ/คณะ และคลิกแท่งกราฟเพื่อไปดูรายชื่อในหน้ารายงาน',
+      'หน้า **4 รายงาน** เลือกกลุ่ม: ทั้งหมด / ยอดหนี้อย่างเดียว / ยอดคืนอย่างเดียว / Balance ได้ / หนี้+คืน ต่าง FEEID และเลือกใช้ยอดจาก BALANCE หรือ AMOUNT',
+      'คลิกแถวในรายงานเพื่อดูรายละเอียดรายการของนักศึกษาคนนั้น',
+      'หน้า **5 ประเภทนักศึกษา (ทุน)** สรุปยอดตามทุน คลิกแถวเพื่อดูรายชื่อ',
+      'กด **ส่งออก Excel** ในหน้ารายงาน'],
+    outputs:[
+      'ยอดหนี้รวม ยอดเงินคืนรวม และยอดหักกลบได้',
+      'รายงานรายนักศึกษา × เทอม แยกประเภท (Excel)',
+      'กราฟตามปีการศึกษา ระดับ คณะ และ 10 อันดับ FEEID'],
+    notes:[
+      'ใช้คอลัมน์ BALANCE (ยอดคงค้าง) เป็นค่าเริ่มต้น เปลี่ยนเป็น AMOUNT ได้ในหน้ารายงาน',
+      'ยอดบวก = ยอดหนี้ (นักศึกษาค้างชำระ) · ยอดลบ = ยอดเงินคืน (ต้องคืนให้นักศึกษา)',
+      'Balance ได้ = มีทั้งหนี้และคืนของ FEEID เดียวกัน ในปี-เทอมเดียวกัน ยอดหักกลบ = ค่าที่น้อยกว่าระหว่างหนี้กับคืน',
+      'มีหนี้และคืนในเทอมเดียวกันแต่คนละ FEEID จะไม่นับเป็น Balance',
+      'นับเฉพาะ FEEID ที่ติ๊กเลือกในหน้า 2']
+  }
+}];
+
+const COLORS = ['#6d28d9','#8a1c2b','#40826d','#2457c5','#0e7490','#b45309','#be185d','#475569'];
+const ICONS = {
+  check:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
+  cap:'<path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>',
+  money:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+  chart:'<path d="M18 20V10M12 20V4M6 20v-6"/>',
+  users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+  doc:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  calendar:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  card:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.8-1.6 2-2.5 3.5-2.5s2.7.9 3.5 2.5M15 10h3M15 14h3"/>',
+  box:'<path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="M3 8l9 5 9-5M12 13v8"/>'
+};
+const svg = (name, cls='i') => `<svg class="${cls}" viewBox="0 0 24 24">${ICONS[name]||ICONS.box}</svg>`;
+
+/* ================= helpers ================= */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+const lines = t => String(t || '').split('\n').map(s => s.trim()).filter(Boolean);
+const thDate = t => new Date(t).toLocaleDateString('th-TH', {day:'numeric', month:'short', year:'numeric'});
+const kb = n => n > 1048576 ? (n/1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n/1024)) + ' KB';
+function toast(t){ const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+const parseFiles = t => lines(t).map(l => { const [code='', name='', req='', cols=''] = l.split('|').map(s => s.trim());
+  return {code, name, req:/^(จำเป็น|ต้อง|บังคับ|y|yes|required)/i.test(req), cols}; });
+const filesText = fs => (fs || []).map(f => [f.code, f.name, f.req ? 'จำเป็น' : 'ไม่บังคับ', f.cols].join(' | ')).join('\n');
+
+/* ================= storage (IndexedDB) ================= */
+const DB = {
+  db:null, mem:new Map(),
+  open(){ return new Promise(ok => {
+    try { const r = indexedDB.open('systems-hub', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('items', {keyPath:'id'});
+      r.onsuccess = () => { this.db = r.result; ok(); };
+      r.onerror = () => { console.warn('IndexedDB ใช้ไม่ได้ — เก็บชั่วคราว'); ok(); };
+    } catch(e) { ok(); } }); },
+  tx(mode, fn){ return new Promise((ok, bad) => { const t = this.db.transaction('items', mode); const s = t.objectStore('items'); const r = fn(s); t.oncomplete = () => ok(r && r.result); t.onerror = () => bad(t.error); }); },
+  async all(){ if (!this.db) return [...this.mem.values()]; return this.tx('readonly', s => s.getAll()); },
+  async put(v){ if (!this.db) { this.mem.set(v.id, v); return; } return this.tx('readwrite', s => s.put(v)); },
+  async del(id){ if (!this.db) { this.mem.delete(id); return; } return this.tx('readwrite', s => s.delete(id)); }
+};
+
+let REC = {};          // id -> stored record (override of builtin, or custom system)
+let LIST = [];
+let catSel = '';
+
+async function load(){
+  REC = Object.fromEntries((await DB.all()).map(r => [r.id, r]));
+  const out = [];
+  for (const d of DEFAULTS){
+    const o = REC[d.id];
+    if (o && o.hidden) continue;
+    out.push(o ? {...d, ...o, builtin:true, manual:{...d.manual, ...(o.manual || {})}} : {...d});
+  }
+  Object.values(REC).filter(r => r.custom && !r.hidden).sort((a,b) => (a.created||0) - (b.created||0)).forEach(r => out.push(r));
+  LIST = out;
+  render();
+}
+const getSys = id => LIST.find(s => s.id === id);
+
+/* ================= home ================= */
+function render(){
+  const q = $('#q').value.trim().toLowerCase();
+  const cats = [...new Set(LIST.map(s => s.cat).filter(Boolean))];
+  if (catSel && !cats.includes(catSel)) catSel = '';
+  $('#cats').innerHTML = cats.length > 1 ? ['', ...cats].map(c => `<button class="cat ${c===catSel?'on':''}" data-cat="${esc(c)}">${c ? esc(c) : 'ทั้งหมด'}</button>`).join('') : '';
+  $('#catList').innerHTML = cats.map(c => `<option value="${esc(c)}">`).join('');
+  const shown = LIST.filter(s => (!catSel || s.cat === catSel) &&
+    (!q || [s.name, s.desc, s.cat, ...(s.manual?.files || []).map(f => f.code + ' ' + f.name)].join(' ').toLowerCase().includes(q)));
+  $('#count').textContent = `${shown.length} จาก ${LIST.length} ระบบ`;
+  $('#grid').innerHTML = shown.map(card).join('') +
+    (shown.length ? '' : `<div class="empty">ไม่พบระบบที่ค้นหา</div>`) +
+    `<button class="add" data-act="add">${svg('box')}<b>เพิ่มระบบใหม่</b><span style="font-size:13px">อัปโหลดไฟล์ .html พร้อมเขียนคู่มือ</span></button>`;
+}
+function card(s){
+  const files = s.manual?.files || [];
+  const src = s.file
+    ? `<div class="src up">${svg('doc')}อัปโหลดแล้ว · ${esc(s.file.name)} · ${thDate(s.file.updated)}</div>`
+    : s.path ? `<div class="src">${svg('doc')}${esc(s.path)}</div>`
+    : `<div class="src" style="color:var(--danger)">ยังไม่มีไฟล์ระบบ — อัปโหลดไฟล์ .html ในเมนู ⋯</div>`;
+  return `<article class="sys" style="--c:${esc(s.color || COLORS[7])}">
+    <div class="body">
+      <div class="top"><div class="tile">${svg(s.icon)}</div><div><h3>${esc(s.name)}</h3>${s.cat ? `<div class="cat-l">${esc(s.cat)}</div>` : ''}</div></div>
+      ${s.desc ? `<p class="desc">${esc(s.desc)}</p>` : ''}
+      ${files.length ? `<div class="chips">${files.map(f => `<span class="chip ${f.req?'':'opt'}" title="${esc(f.name)}${f.req?'':' (ไม่บังคับ)'}">${esc(f.code)}</span>`).join('')}</div>` : ''}
+      ${src}
+    </div>
+    <div class="foot">
+      <button class="btn sm open" data-act="open" data-id="${esc(s.id)}" ${s.file || s.path ? '' : 'disabled'}>เปิดระบบ <svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
+      <button class="btn ghost sm" data-act="manual" data-id="${esc(s.id)}">${svg('doc')}คู่มือ</button>
+      <div class="more"><button data-act="menu" data-id="${esc(s.id)}" aria-label="เพิ่มเติม"><svg class="i" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></button></div>
+    </div>
+  </article>`;
+}
+function closeMenus(){ $$('.menu').forEach(m => m.remove()); }
+function openMenu(btn, id){
+  closeMenus();
+  const s = getSys(id), m = document.createElement('div'); m.className = 'menu';
+  m.innerHTML = `<button data-m="edit">${svg('doc')}แก้ไขข้อมูลและคู่มือ</button>
+    <button data-m="upload"><svg class="i" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>อัปเดตไฟล์ระบบ (.html)</button>
+    ${s.file ? `<button data-m="download"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg>ดาวน์โหลดไฟล์ระบบ</button>` : ''}
+    ${s.builtin && s.file ? `<button data-m="unfile">${svg('box')}กลับไปใช้ไฟล์ในโฟลเดอร์</button>` : ''}
+    <hr><button data-m="del" class="d"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>${s.builtin ? 'ซ่อนจากหน้าหลัก' : 'ลบระบบ'}</button>`;
+  btn.parentElement.appendChild(m);
+  m.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; closeMenus(); menuAct(b.dataset.m, s); };
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.more')) closeMenus();
+  const b = e.target.closest('[data-act]'); if (!b) { const c = e.target.closest('[data-cat]'); if (c){ catSel = c.dataset.cat; render(); } return; }
+  const id = b.dataset.id, act = b.dataset.act;
+  if (act === 'open') openSys(getSys(id));
+  else if (act === 'manual') showManual(getSys(id));
+  else if (act === 'menu') { e.stopPropagation(); $('.menu') && b.parentElement.querySelector('.menu') ? closeMenus() : openMenu(b, id); }
+  else if (act === 'add') openEdit(null);
+});
+$('#q').oninput = render;
+$('#bAdd').onclick = () => openEdit(null);
+$$('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+
+/* ================= open system ================= */
+function openSys(s){
+  if (!s) return;
+  if (s.file){
+    const url = URL.createObjectURL(new Blob([s.file.html], {type:'text/html;charset=utf-8'}));
+    window.open(url, '_blank'); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } else if (s.path) window.open(encodeURI(s.path), '_blank');
+}
+function download(name, blob){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function openDoc(s){
+  const d = s.doc; if (!d) return;
+  if (/pdf|image/.test(d.type)) { const url = URL.createObjectURL(d.blob); window.open(url, '_blank'); setTimeout(() => URL.revokeObjectURL(url), 60000); }
+  else download(d.name, d.blob);
+}
+
+/* ================= menu actions ================= */
+async function saveRec(id, patch){
+  const cur = REC[id] || {id};
+  const rec = {...cur, ...patch, id, updated:Date.now()};
+  await DB.put(rec); await load();
+}
+function pickFile(accept){ return new Promise(ok => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.onchange = () => ok(i.files[0]); i.click(); }); }
+async function readSysFile(f){
+  const html = await f.text();
+  if (!/<html|<body|<!doctype/i.test(html.slice(0, 3000))) throw new Error('ไฟล์นี้ไม่ใช่หน้า HTML');
+  const title = (html.match(/<title[^>]*>([^<]*)<\/title>/i) || [])[1] || '';
+  return {file:{name:f.name, size:f.size, html, updated:Date.now()}, title:title.trim()};
+}
+async function menuAct(m, s){
+  if (m === 'edit') openEdit(s);
+  else if (m === 'upload'){
+    const f = await pickFile('.html,.htm'); if (!f) return;
+    try { const {file} = await readSysFile(f); await saveRec(s.id, {file}); toast(`อัปเดต “${s.name}” แล้ว`); } catch(e) { alert(e.message); }
+  }
+  else if (m === 'download') download(s.file.name, new Blob([s.file.html], {type:'text/html'}));
+  else if (m === 'unfile') { await saveRec(s.id, {file:null}); toast('กลับไปใช้ไฟล์ในโฟลเดอร์ systems/ แล้ว'); }
+  else if (m === 'del'){
+    if (s.builtin){ if (confirm(`ซ่อน “${s.name}” จากหน้าหลัก?\nแสดงกลับได้จากปุ่ม “สำรอง / นำเข้า”`)) { await saveRec(s.id, {hidden:true}); } }
+    else if (confirm(`ลบ “${s.name}” ออกจากหน้าหลัก?\nไฟล์ระบบและคู่มือที่อัปโหลดไว้ในเบราว์เซอร์นี้จะถูกลบ`)) { await DB.del(s.id); await load(); toast('ลบระบบแล้ว'); }
+  }
+}
+
+/* ================= manual ================= */
+function manualHTML(s, forPrint){
+  const m = s.manual || {}, files = m.files || [];
+  let n = 0; const h = (t) => `<h3><span class="n">${++n}</span>${t}</h3>`;
+  return `<div style="--c:${esc(s.color)}">
+    <div class="man-hero"><div class="tile">${svg(s.icon)}</div><div style="flex:1;min-width:0"><h2>คู่มือ ${esc(s.name)}</h2>${s.desc ? `<p>${esc(s.desc)}</p>` : ''}</div>
+      ${forPrint ? '' : `<button class="x" data-close-man><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`}</div>
+    <div class="db man">
+      ${m.purpose ? h('ใช้ทำอะไร') + `<p>${rich(m.purpose)}</p>` : ''}
+      ${files.length ? h('ไฟล์ข้อมูลที่ต้องเตรียม') + `<table class="ftbl"><thead><tr><th>ไฟล์</th><th>เนื้อหา</th><th>คอลัมน์สำคัญ</th></tr></thead><tbody>${files.map(f => `<tr><td class="code">${esc(f.code)}</td><td>${esc(f.name)} <span class="req ${f.req?'must':''}">${f.req?'จำเป็น':'ไม่บังคับ'}</span></td><td class="cols">${esc(f.cols)}</td></tr>`).join('')}</tbody></table>` : ''}
+      ${(m.steps||[]).length ? h('ขั้นตอนการใช้งาน') + `<ol class="steps">${m.steps.map(t => `<li><span>${rich(t)}</span></li>`).join('')}</ol>` : ''}
+      ${(m.outputs||[]).length ? h('ผลลัพธ์ที่ได้') + `<ul class="dots">${m.outputs.map(t => `<li>${rich(t)}</li>`).join('')}</ul>` : ''}
+      ${(m.notes||[]).length ? h('ข้อควรรู้ / เกณฑ์การคำนวณ') + `<div class="note-box"><ul class="dots">${m.notes.map(t => `<li>${rich(t)}</li>`).join('')}</ul></div>` : ''}
+      ${s.doc && !forPrint ? h('ไฟล์คู่มือแนบ') + `<div class="attach">${svg('doc')}<span style="flex:1;min-width:0;word-break:break-all">${esc(s.doc.name)} <span style="color:var(--mute);font-size:13px">· ${kb(s.doc.size)}</span></span><button class="btn ghost sm" data-man-doc>${/pdf|image/.test(s.doc.type)?'เปิดดู':'ดาวน์โหลด'}</button></div>` : ''}
+      ${!m.purpose && !files.length && !(m.steps||[]).length && !s.doc ? `<p style="text-align:center;padding:24px;color:var(--mute)">ยังไม่มีคู่มือ — กด “แก้ไขคู่มือ” เพื่อเขียน</p>` : ''}
+      ${forPrint ? '' : `<p style="margin-top:22px;font-size:13px;color:var(--mute)">ทุกระบบประมวลผลในเครื่องนี้ ไม่ส่งข้อมูลออก · ต้องต่ออินเทอร์เน็ตเพื่อโหลดตัวอ่าน Excel และฟอนต์</p>`}
+    </div></div>`;
+}
+function showManual(s){
+  $('#manBody').innerHTML = manualHTML(s) + `<div class="df">
+    <button class="btn ghost left" data-man-print><svg class="i" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7"/></svg>พิมพ์ / บันทึก PDF</button>
+    <button class="btn ghost" data-man-edit>แก้ไขคู่มือ</button>
+    <button class="btn" data-man-open style="background:${esc(s.color)};border-color:${esc(s.color)};color:#fff" ${s.file || s.path ? '' : 'disabled'}>เปิดระบบ</button></div>`;
+  const d = $('#dMan'), b = $('#manBody');
+  b.querySelector('[data-close-man]').onclick = () => d.close();
+  b.querySelector('[data-man-open]').onclick = () => openSys(s);
+  b.querySelector('[data-man-edit]').onclick = () => { d.close(); openEdit(s); };
+  b.querySelector('[data-man-print]').onclick = () => { $('#printArea').innerHTML = manualHTML(s, true); window.print(); };
+  const doc = b.querySelector('[data-man-doc]'); if (doc) doc.onclick = () => openDoc(s);
+  d.showModal(); d.scrollTop = 0;
+}
+
+/* ================= edit / add ================= */
+let editing = null, pending = {};
+$('#eColor').innerHTML = COLORS.map(c => `<label><input type="radio" name="color" value="${c}"><span style="--sw:${c}"></span></label>`).join('');
+$('#eIcon').innerHTML = Object.keys(ICONS).map(k => `<label><input type="radio" name="icon" value="${k}"><span>${svg(k)}</span></label>`).join('');
+
+function setUpl(id, txt, done){ $(`#${id}Txt`).textContent = txt; $('#' + id).classList.toggle('done', !!done); }
+function openEdit(s){
+  editing = s; pending = {};
+  $('#editTitle').textContent = s ? `แก้ไข: ${s.name}` : 'เพิ่มระบบใหม่';
+  $('#eName').value = s?.name || ''; $('#eDesc').value = s?.desc || ''; $('#eCat').value = s?.cat || '';
+  const color = s?.color || COLORS[(LIST.length) % COLORS.length], icon = s?.icon || 'box';
+  $$('#eColor input').forEach(i => i.checked = i.value === color);
+  if (!$('#eColor input:checked')) $('#eColor input').checked = true;
+  $$('#eIcon input').forEach(i => i.checked = i.value === icon);
+  const m = s?.manual || {};
+  $('#mPurpose').value = m.purpose || ''; $('#mFiles').value = filesText(m.files);
+  $('#mSteps').value = (m.steps || []).join('\n'); $('#mOut').value = (m.outputs || []).join('\n'); $('#mNotes').value = (m.notes || []).join('\n');
+  setUpl('uplSys', s?.file ? `${s.file.name} · ${kb(s.file.size)} · อัปโหลด ${thDate(s.file.updated)}` : s?.path ? `ใช้ไฟล์ในโฟลเดอร์: ${s.path} — วางไฟล์ใหม่เพื่อแทนที่` : 'คลิกหรือลากไฟล์มาวาง (จำเป็น)', !!(s?.file || s?.path));
+  setUpl('uplDoc', s?.doc ? `${s.doc.name} · ${kb(s.doc.size)}` : 'คลิกหรือลากไฟล์มาวาง', !!s?.doc);
+  $('#docRemove').classList.toggle('hide', !s?.doc);
+  $('#srcRow').textContent = '';
+  $('#eReset').classList.toggle('hide', !(s?.builtin && REC[s.id]));
+  $('#dEdit').showModal(); $('#dEdit').scrollTop = 0;
+}
+function bindUpl(id, accept, onFile){
+  const box = $('#' + id), inp = box.querySelector('input');
+  inp.onchange = () => { if (inp.files[0]) onFile(inp.files[0]); inp.value = ''; };
+  box.ondragover = e => { e.preventDefault(); box.classList.add('over'); };
+  box.ondragleave = () => box.classList.remove('over');
+  box.ondrop = e => { e.preventDefault(); box.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) onFile(f); };
+}
+bindUpl('uplSys', '.html', async f => {
+  try { const {file, title} = await readSysFile(f); pending.file = file;
+    setUpl('uplSys', `${f.name} · ${kb(f.size)} · พร้อมบันทึก`, true);
+    if (!$('#eName').value.trim() && title) $('#eName').value = title;
+  } catch(e) { setUpl('uplSys', e.message, false); }
+});
+bindUpl('uplDoc', '', f => {
+  if (f.size > 30 * 1048576) { alert('ไฟล์ใหญ่เกิน 30 MB'); return; }
+  pending.doc = {name:f.name, size:f.size, type:f.type || '', blob:f};
+  setUpl('uplDoc', `${f.name} · ${kb(f.size)} · พร้อมบันทึก`, true); $('#docRemove').classList.remove('hide');
+});
+$('#docRemove').onclick = () => { pending.doc = null; setUpl('uplDoc', 'จะเอาไฟล์แนบออกเมื่อบันทึก', false); $('#docRemove').classList.add('hide'); };
+
+$('#fEdit').onsubmit = async e => {
+  e.preventDefault();
+  const name = $('#eName').value.trim(); if (!name) return $('#eName').focus();
+  const hasSys = pending.file || editing?.file || editing?.path;
+  if (!hasSys){ setUpl('uplSys', 'กรุณาอัปโหลดไฟล์ระบบ (.html)', false); $('#uplSys').scrollIntoView({block:'center'}); return; }
+  const data = {
+    name, desc:$('#eDesc').value.trim(), cat:$('#eCat').value.trim(),
+    color:$('#eColor input:checked')?.value || COLORS[7], icon:$('#eIcon input:checked')?.value || 'box',
+    manual:{purpose:$('#mPurpose').value.trim(), files:parseFiles($('#mFiles').value), steps:lines($('#mSteps').value), outputs:lines($('#mOut').value), notes:lines($('#mNotes').value)}
+  };
+  if ('file' in pending) data.file = pending.file;
+  if ('doc' in pending) data.doc = pending.doc;
+  if (editing) await saveRec(editing.id, data);
+  else { const id = 'c' + Date.now().toString(36); await saveRec(id, {...data, custom:true, created:Date.now()}); }
+  $('#dEdit').close(); toast(editing ? 'บันทึกแล้ว' : `เพิ่ม “${name}” แล้ว`);
+};
+$('#eReset').onclick = async () => {
+  if (!editing?.builtin) return;
+  if (!confirm(`คืนค่าเริ่มต้นของ “${editing.name}”?\nคู่มือที่แก้ไข ไฟล์ที่อัปโหลด และไฟล์แนบของระบบนี้จะถูกลบ`)) return;
+  await DB.del(editing.id); await load(); $('#dEdit').close(); toast('คืนค่าเริ่มต้นแล้ว');
+};
+
+/* ================= backup ================= */
+$('#bBackup').onclick = () => {
+  const hidden = DEFAULTS.filter(d => REC[d.id]?.hidden);
+  let x = $('#unhide'); if (x) x.remove();
+  if (hidden.length){
+    x = document.createElement('div'); x.id = 'unhide'; x.style.cssText = 'display:grid;gap:8px;border-top:1px solid var(--line2);padding-top:14px';
+    x.innerHTML = '<b style="font-size:14px">ระบบที่ซ่อนไว้</b>' + hidden.map(d => `<div style="display:flex;align-items:center;gap:10px"><span style="flex:1">${esc(d.name)}</span><button class="btn ghost sm" data-unhide="${d.id}">แสดงอีกครั้ง</button></div>`).join('');
+    x.onclick = async e => { const b = e.target.closest('[data-unhide]'); if (!b) return; await saveRec(b.dataset.unhide, {hidden:false}); b.closest('div').remove(); toast('แสดงระบบอีกครั้งแล้ว'); };
+    $('#dBackup .db').appendChild(x);
+  }
+  $('#dBackup').showModal();
+};
+const blobToData = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
+$('#bExport').onclick = async () => {
+  const recs = await DB.all();
+  const out = [];
+  for (const r of recs){ const c = {...r}; if (c.doc && c.doc.blob) c.doc = {...c.doc, blob:undefined, data:await blobToData(c.doc.blob)}; out.push(c); }
+  const d = new Date(), tag = `${d.getFullYear()+543}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+  download(`สำรองศูนย์รวมระบบ_${tag}.json`, new Blob([JSON.stringify({app:'systems-hub', version:1, exported:Date.now(), records:out})], {type:'application/json'}));
+};
+bindUpl('uplBak', '.json', async f => {
+  try {
+    const j = JSON.parse(await f.text());
+    if (j.app !== 'systems-hub' || !Array.isArray(j.records)) throw new Error('ไม่ใช่ไฟล์สำรองของหน้านี้');
+    for (const r of j.records){
+      if (r.doc && r.doc.data){ const blob = await (await fetch(r.doc.data)).blob(); r.doc = {name:r.doc.name, size:r.doc.size, type:r.doc.type, blob}; }
+      await DB.put(r);
+    }
+    await load(); $('#dBackup').close(); toast(`นำเข้า ${j.records.length} รายการแล้ว`);
+  } catch(e) { alert('นำเข้าไม่สำเร็จ: ' + e.message); }
+});
+
+/* ================= start ================= */
+if (window.HUB_VERSION) $('#ver').textContent = ' · เวอร์ชัน ' + window.HUB_VERSION;
+DB.open().then(() => {
+  if (!DB.db) { const w = document.createElement('div'); w.className = 'info'; w.style.cssText = 'margin:16px 0 0;border-color:var(--danger);color:var(--danger)';
+    w.textContent = 'เบราว์เซอร์นี้ไม่อนุญาตให้เก็บข้อมูล — ระบบที่อัปโหลดและคู่มือที่แก้ไขจะหายเมื่อปิดหน้า ลองเปิดไฟล์นี้ด้วย Chrome หรือ Edge (ไม่ใช่โหมดไม่ระบุตัวตน)';
+    $('main').prepend(w); }
+  load();
+});
+</script>
+</body>
+</html>

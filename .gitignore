@@ -1,0 +1,19 @@
+# ขึ้น GitHub เฉพาะไฟล์ที่ระบุไว้เท่านั้น กันไฟล์ข้อมูลนักศึกษา (Excel, ไฟล์สำรอง .json) หลุดขึ้นไป
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/index.html
+!/version.js
+!/hub.ico
+!/manifest.json
+!/update.json
+!/setup.zip
+!/launch.ps1
+!/install.ps1
+!/uninstall.ps1
+!/publish.ps1
+!/*.bat
+!/systems/
+/systems/*
+!/systems/*.html
